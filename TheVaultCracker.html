@@ -3,452 +3,1330 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Vault Cracker</title>
+    <title>The Vault Cracker | MathStation</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
 
         body {
-            font-family: 'Roboto', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #111;
-            color: #ecf0f1;
-            text-align: center;
             margin: 0;
-            padding: 20px;
-            overflow-x: hidden; 
-        }
-        
-        #game-wrapper {
-            background-color: #2c3e50;
-            max-width: 1000px;
-            margin: 0 auto;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
-            border: 6px solid #7f8c8d;
-            position: relative;
-            z-index: 10;
+            padding: 12px;
+            background: radial-gradient(circle at top, #1b1138 0%, #070510 100%);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
             overflow: hidden;
         }
 
-        /* Penalty Laser Grid */
+        #game-wrapper {
+            width: 1020px;
+            max-width: 98vw;
+            height: 700px;
+            max-height: 96vh;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid #ffd700;
+            border-radius: 16px;
+            box-shadow: 0 0 32px rgba(255, 215, 0, 0.35), 0 0 60px rgba(0, 240, 255, 0.18);
+            background-color: #0e1326;
+        }
+
+        /* Background Layers (Closed Vault & Open Vault) */
+        .bg-layer {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            transition: opacity 0.85s ease, filter 0.6s ease;
+        }
+
+        #bg-closed {
+            background-image: url('vault_bg.png');
+            z-index: 1;
+            opacity: 1;
+        }
+
+        #bg-open {
+            background-image: url('vault_open.png');
+            z-index: 2;
+            opacity: 0;
+        }
+
+        #game-wrapper.vault-opened #bg-open {
+            opacity: 1;
+        }
+
+        #game-wrapper.lockdown-filter #bg-closed {
+            filter: grayscale(85%) contrast(1.25) brightness(0.45);
+        }
+
+        /* Dark Readability Tint Over Background */
+        #bg-vignette {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            background: radial-gradient(circle at center, rgba(8, 10, 24, 0.35) 0%, rgba(6, 8, 20, 0.72) 100%);
+            pointer-events: none;
+            transition: background 0.8s ease;
+        }
+
+        #game-wrapper.vault-opened #bg-vignette {
+            background: radial-gradient(circle at center, rgba(255, 215, 0, 0.08) 0%, rgba(6, 8, 20, 0.55) 100%);
+        }
+
+        /* Golden Flash When Vault Swings Open */
+        #vault-flash {
+            position: absolute;
+            inset: 0;
+            z-index: 85;
+            background: radial-gradient(circle, rgba(255, 240, 150, 0.95) 0%, rgba(255, 200, 0, 0.5) 60%, transparent 100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .flash-gold {
+            animation: goldenReveal 0.95s ease-out forwards;
+        }
+
+        @keyframes goldenReveal {
+            0% { opacity: 0; }
+            25% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+
+        /* Penalty Red Laser Grid Overlay (Preserved & Enhanced) */
         #laser-overlay {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: 
-                repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(231, 76, 60, 0.6) 40px, rgba(231, 76, 60, 0.6) 44px),
-                repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(231, 76, 60, 0.6) 40px, rgba(231, 76, 60, 0.6) 44px);
-            z-index: 50;
+            inset: 0;
+            z-index: 90;
             display: none;
             pointer-events: none;
-            box-shadow: inset 0 0 50px rgba(231, 76, 60, 0.8);
+            background:
+                repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(255, 35, 65, 0.72) 38px, rgba(255, 35, 65, 0.72) 42px),
+                repeating-linear-gradient(90deg, transparent, transparent 38px, rgba(255, 35, 65, 0.72) 38px, rgba(255, 35, 65, 0.72) 42px),
+                radial-gradient(circle, transparent 40%, rgba(255, 0, 40, 0.45) 100%);
+            box-shadow: inset 0 0 70px rgba(255, 20, 50, 0.9);
+            animation: laserPulse 0.25s ease-in-out infinite alternate;
         }
 
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
-        .shake-error { animation: shake 0.4s; }
+        @keyframes laserPulse {
+            0% { opacity: 0.65; }
+            100% { opacity: 1; }
+        }
 
-        h1 {
-            font-family: 'Press Start 2P', cursive;
-            color: #f1c40f;
-            font-size: 2.2em;
-            margin-bottom: 5px;
-            text-shadow: 3px 3px 0px #000;
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-11px); }
+            40%, 80% { transform: translateX(11px); }
         }
-        .mission-text {
-            font-size: 1.3em;
-            color: #bdc3c7;
-            margin-bottom: 20px;
-            font-weight: bold;
+
+        .shake-error {
+            animation: shake 0.42s ease;
         }
-        
-        /* HUD */
+
+        /* Top HUD */
         .hud {
-            display: flex;
+            position: absolute;
+            top: 12px;
+            left: 16px;
+            right: 16px;
+            z-index: 40;
+            display: none;
             justify-content: space-between;
             align-items: center;
-            background-color: rgba(0, 0, 0, 0.7);
-            padding: 15px 20px;
+            gap: 10px;
+            background: rgba(10, 14, 32, 0.84);
+            border: 2px solid rgba(255, 215, 0, 0.55);
+            border-radius: 12px;
+            padding: 8px 14px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 18px rgba(0, 0, 0, 0.5);
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .diff-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+        }
+
+        .locks-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 20px;
+        }
+
+        .lock-pip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
             border-radius: 8px;
-            margin-bottom: 20px;
-            font-family: 'Press Start 2P', cursive;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            font-size: 16px;
+            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
         }
-        .level-tracker { color: #f39c12; font-size: 1em; }
-        .lives { color: #e74c3c; font-size: 1.2em; letter-spacing: 5px; }
 
-        /* Start Menu Styles */
-        #start-screen { display: block; }
-        .diff-btn {
-            color: white;
-            border: none;
-            padding: 20px 40px;
-            font-size: 1.2em;
-            font-family: 'Press Start 2P', cursive;
-            border-radius: 10px;
+        .lock-pip.active {
+            border-color: #00f0ff;
+            background: rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+            transform: scale(1.1);
+        }
+
+        .lock-pip.cracked {
+            border-color: #4affb0;
+            background: rgba(74, 255, 176, 0.22);
+            box-shadow: 0 0 10px rgba(74, 255, 176, 0.5);
+        }
+
+        .timer-box {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 17px;
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1.5px solid rgba(0, 240, 255, 0.45);
+            padding: 5px 12px;
+            border-radius: 8px;
+            min-width: 96px;
+            text-align: center;
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+        }
+
+        .lives-box {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 22px;
+        }
+
+        .life-siren {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .life-siren.lost {
+            opacity: 0.2;
+            filter: grayscale(100%);
+            transform: scale(0.85);
+        }
+
+        .icon-btn {
+            background: rgba(255, 215, 0, 0.16);
+            border: 2px solid rgba(255, 215, 0, 0.65);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 17px;
+            width: 36px;
+            height: 36px;
             cursor: pointer;
-            margin: 15px;
-            width: 350px;
-            box-shadow: 0 6px 0 rgba(0,0,0,0.3);
-            transition: 0.1s;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.1s;
         }
-        .diff-btn:active { transform: translateY(6px); box-shadow: none; }
-        .diff-btn small { display: block; font-size: 0.5em; margin-top: 10px; font-family: 'Roboto', sans-serif;}
-        #btn-easy { background-color: #2ecc71; box-shadow: 0 6px 0 #27ae60; }
-        #btn-medium { background-color: #f39c12; box-shadow: 0 6px 0 #d35400; }
-        #btn-hard { background-color: #e74c3c; box-shadow: 0 6px 0 #c0392b; }
 
-        /* Game Screen Styles */
-        #game-screen, #end-screen { display: none; }
-        #target-display {
-            background-color: #1abc9c;
-            color: #fff;
-            padding: 20px;
-            font-size: 1.5em;
-            font-weight: bold;
-            border-radius: 10px;
-            margin-bottom: 40px;
-            border: 3px dashed #16a085;
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* Main Gameplay Area */
+        #game-screen {
+            position: absolute;
+            top: 76px;
+            left: 18px;
+            right: 18px;
+            bottom: 16px;
+            z-index: 30;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
         }
-        
+
+        /* Clue / Mission Display */
+        #target-panel {
+            width: 100%;
+            max-width: 940px;
+            background: rgba(10, 16, 36, 0.88);
+            border: 2.5px solid #00f0ff;
+            border-radius: 14px;
+            padding: 14px 22px;
+            text-align: center;
+            box-shadow: 0 0 22px rgba(0, 240, 255, 0.25), inset 0 0 18px rgba(0, 240, 255, 0.08);
+            backdrop-filter: blur(5px);
+        }
+
+        #clue-type-tag {
+            display: inline-block;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: #0b0e1e;
+            background: linear-gradient(90deg, #00f0ff, #4affb0);
+            padding: 4px 14px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+            font-weight: 900;
+        }
+
+        #target-display {
+            font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.3;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+        }
+
+        /* 9-Digit Vault Combination Lock */
         .vault-lock {
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 30px;
-            flex-wrap: wrap;
+            gap: 8px;
+            width: 100%;
+            margin: 6px 0;
         }
+
         .period-group {
-            background-color: #1a252f;
-            border: 4px solid #95a5a6;
-            border-radius: 10px;
-            padding: 20px 15px 15px 15px;
+            background: rgba(10, 14, 30, 0.9);
+            border: 3px solid rgba(255, 215, 0, 0.55);
+            border-radius: 14px;
+            padding: 22px 12px 12px;
             display: flex;
-            gap: 5px;
+            gap: 8px;
             position: relative;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65), inset 0 0 20px rgba(0, 0, 0, 0.7);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
+
+        .period-group.hint-highlight {
+            border-color: #00f0ff;
+            box-shadow: 0 0 24px rgba(0, 240, 255, 0.75), inset 0 0 16px rgba(0, 240, 255, 0.22);
+            animation: hintPulse 0.9s ease-in-out 3;
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
         .period-label {
             position: absolute;
-            top: -15px;
+            top: -14px;
             left: 50%;
             transform: translateX(-50%);
-            background-color: #f39c12;
-            color: white;
-            padding: 5px 15px;
-            border-radius: 5px;
-            font-size: 0.8em;
-            font-family: 'Press Start 2P', cursive;
-            text-shadow: 1px 1px 0px #000;
+            background: linear-gradient(90deg, #ffb703, #ffd700);
+            color: #0e1326;
+            padding: 4px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 900;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1.2px;
+            white-space: nowrap;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
         }
+
         .comma {
-            font-size: 4em;
-            color: #7f8c8d;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 46px;
+            font-weight: 900;
+            color: #ffd700;
             align-self: flex-end;
-            line-height: 0.5;
-            padding-bottom: 15px;
+            line-height: 0.65;
+            padding-bottom: 42px;
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.65);
         }
+
         .dial-container {
             display: flex;
             flex-direction: column;
             align-items: center;
+            gap: 5px;
         }
+
+        .place-mini {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: #8fb8d6;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+        }
+
         .arrow-btn {
-            background-color: #7f8c8d;
-            color: white;
-            border: none;
-            width: 45px;
-            height: 40px;
-            font-size: 1.5em;
-            border-radius: 5px;
+            background: linear-gradient(180deg, #2b3c66 0%, #192440 100%);
+            color: #00f0ff;
+            border: 2px solid rgba(0, 240, 255, 0.45);
+            width: 58px;
+            height: 36px;
+            font-size: 18px;
+            font-weight: 900;
+            border-radius: 8px;
             cursor: pointer;
-            transition: 0.2s;
-            box-shadow: 0 4px 0 #555;
-        }
-        .arrow-btn:active { transform: translateY(4px); box-shadow: none; background-color: #bdc3c7; }
-        
-        .number-display {
-            background-color: #ecf0f1;
-            color: #2c3e50;
-            font-size: 3em;
-            font-weight: bold;
-            width: 55px;
-            height: 70px;
             display: flex;
             justify-content: center;
             align-items: center;
-            margin: 15px 0;
-            border-radius: 5px;
-            box-shadow: inset 0 5px 10px rgba(0,0,0,0.5);
-            font-family: 'Press Start 2P', cursive;
+            box-shadow: 0 4px 0 #0c1224;
+            transition: transform 0.08s, border-color 0.15s;
         }
 
+        .arrow-btn:hover {
+            border-color: #ffd700;
+            color: #ffd700;
+        }
+
+        .arrow-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0c1224;
+        }
+
+        .number-display {
+            background: linear-gradient(180deg, #0b0f1f 0%, #1c2745 50%, #0b0f1f 100%);
+            color: rgba(255, 255, 255, 0.55);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 36px;
+            font-weight: 900;
+            width: 58px;
+            height: 66px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.85);
+            transition: color 0.15s, border-color 0.15s, text-shadow 0.15s;
+        }
+
+        .number-display.nonzero {
+            color: #ffffff;
+            border-color: #ffd700;
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.85);
+        }
+
+        .number-display.locked-green {
+            color: #4affb0 !important;
+            border-color: #4affb0 !important;
+            text-shadow: 0 0 14px rgba(74, 255, 176, 0.9) !important;
+        }
+
+        /* Live Standard Form Preview Strip */
+        #standard-preview {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            color: #c8d6f0;
+            background: rgba(10, 14, 30, 0.78);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            padding: 6px 18px;
+            border-radius: 999px;
+            letter-spacing: 1.5px;
+        }
+
+        #standard-preview span {
+            color: #ffd700;
+            font-weight: 900;
+        }
+
+        /* Controls Bar */
         .controls {
             display: flex;
             justify-content: center;
-            gap: 15px;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
         }
 
-        .hint-btn {
-            background-color: #f39c12;
-            color: white;
-            border: none;
-            padding: 15px 25px;
-            font-size: 1.2em;
-            font-family: 'Press Start 2P', cursive;
-            border-radius: 10px;
+        .game-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            padding: 13px 26px;
+            border-radius: 12px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
             cursor: pointer;
-            box-shadow: 0 6px 0 #d35400;
-            transition: 0.1s;
+            transition: transform 0.1s, filter 0.15s, box-shadow 0.15s;
         }
-        .hint-btn:active { transform: translateY(6px); box-shadow: none; }
+
+        .game-btn:hover { filter: brightness(1.12); }
+        .game-btn:active { transform: scale(0.95); }
+
+        .btn-reset {
+            background: linear-gradient(180deg, #3c4b6e 0%, #222b42 100%);
+            border-color: #93a7cf;
+            box-shadow: 0 0 14px rgba(147, 167, 207, 0.3);
+        }
+
+        .btn-hint {
+            background: linear-gradient(180deg, #0b7a75 0%, #064745 100%);
+            border-color: #00f0ff;
+            box-shadow: 0 0 16px rgba(0, 240, 255, 0.4);
+        }
 
         #action-btn {
-            background-color: #e74c3c;
-            color: white;
-            border: none;
-            padding: 15px 40px;
-            font-size: 1.2em;
-            font-family: 'Press Start 2P', cursive;
-            border-radius: 10px;
-            cursor: pointer;
-            box-shadow: 0 6px 0 #c0392b;
-            transition: 0.1s;
+            background: linear-gradient(90deg, #ff9900, #ffd700);
+            color: #0b0e1e;
+            border-color: #ffffff;
+            padding: 13px 40px;
+            font-size: 18px;
+            font-weight: 900;
+            box-shadow: 0 0 22px rgba(255, 215, 0, 0.65);
         }
-        #action-btn:active { transform: translateY(6px); box-shadow: none; }
-        #action-btn.next-level { background-color: #27ae60; box-shadow: 0 6px 0 #2ecc71; }
 
+        #action-btn.next-lock {
+            background: linear-gradient(90deg, #00c853, #4affb0);
+            color: #071912;
+            box-shadow: 0 0 24px rgba(74, 255, 176, 0.75);
+        }
+
+        /* Feedback Bar */
         #feedback {
-            font-size: 1.5em;
-            font-weight: bold;
-            margin-top: 25px;
-            min-height: 45px;
-            font-family: 'Roboto', sans-serif;
-        }
-        .correct { color: #2ecc71; text-shadow: 1px 1px 0 #000; }
-        .incorrect { color: #e74c3c; text-shadow: 1px 1px 0 #000; }
-        .hint-text { color: #f1c40f; text-shadow: 1px 1px 0 #000; }
-        
-        #btn-restart {
-            background-color: #3498db;
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            font-size: 1.2em;
-            font-family: 'Press Start 2P', cursive;
+            width: 100%;
+            max-width: 920px;
+            min-height: 48px;
+            background: rgba(8, 12, 26, 0.85);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
             border-radius: 10px;
-            cursor: pointer;
-            margin-top: 20px;
-            box-shadow: 0 6px 0 #2980b9;
+            padding: 8px 16px;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #d9e4ff;
         }
-        #btn-restart:active { transform: translateY(6px); box-shadow: none; }
 
-        /* Money Animation CSS */
+        .fb-correct { color: #4affb0 !important; border-color: #4affb0 !important; }
+        .fb-error { color: #ff5c77 !important; border-color: #ff3b5c !important; }
+        .fb-hint { color: #ffd700 !important; border-color: #ffd700 !important; }
+
+        /* Full-Screen Overlays (Start, Victory, Lockdown) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 22px 26px;
+        }
+
+        #start-screen {
+            background: linear-gradient(180deg, rgba(10, 13, 30, 0.82) 0%, rgba(7, 9, 22, 0.9) 100%);
+            backdrop-filter: blur(3px);
+        }
+
+        .top-corner-nav {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .arcade-back {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #00f0ff;
+            text-decoration: none;
+            background: rgba(0, 240, 255, 0.14);
+            border: 1.5px solid #00f0ff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 4.8vw, 3.2rem);
+            font-weight: 900;
+            margin: 0 0 4px;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #ffd700, #fff4b8, #00f0ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 0 #090c1a) drop-shadow(0 0 18px rgba(255, 215, 0, 0.55));
+        }
+
+        .creator-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            color: #00f0ff;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+        }
+
+        /* Mission Briefing Card */
+        .briefing-card {
+            max-width: 760px;
+            width: 100%;
+            background: rgba(14, 20, 44, 0.88);
+            border: 2px solid rgba(255, 215, 0, 0.45);
+            border-radius: 14px;
+            padding: 14px 20px;
+            margin-bottom: 18px;
+            text-align: left;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.55);
+        }
+
+        .briefing-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #ffd700;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .briefing-steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            font-size: 14px;
+            line-height: 1.45;
+            color: #e4ecff;
+        }
+
+        .brief-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 240, 255, 0.25);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .brief-item strong {
+            display: block;
+            color: #00f0ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        /* Difficulty Cards Row */
+        .diff-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 780px;
+        }
+
+        .diff-card {
+            background: rgba(15, 22, 46, 0.92);
+            border: 2.5px solid var(--dcolor);
+            border-radius: 14px;
+            padding: 16px 14px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .diff-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 22px var(--dglow);
+        }
+
+        .diff-card:active { transform: scale(0.96); }
+
+        .diff-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--dcolor);
+            letter-spacing: 1px;
+        }
+
+        .diff-range {
+            font-size: 14px;
+            color: #d6e2ff;
+        }
+
+        .diff-best {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-top: 4px;
+        }
+
+        /* Winning Screen (Over Open Vault!) */
+        #win-screen {
+            display: none;
+            background: rgba(6, 10, 22, 0.46);
+            z-index: 70;
+        }
+
+        .result-card {
+            background: rgba(10, 14, 30, 0.88);
+            border: 3px solid #ffd700;
+            border-radius: 18px;
+            padding: 24px 34px;
+            max-width: 620px;
+            width: 92%;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 0 38px rgba(255, 215, 0, 0.45), 0 14px 40px rgba(0, 0, 0, 0.75);
+            animation: popIn 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .win-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.9rem, 4vw, 2.7rem);
+            font-weight: 900;
+            margin: 0 0 6px;
+            color: #ffd700;
+            text-shadow: 0 0 18px rgba(255, 215, 0, 0.85), 3px 3px 0 #000;
+            letter-spacing: 2px;
+        }
+
+        .stars-earned {
+            font-size: 38px;
+            letter-spacing: 6px;
+            margin: 6px 0 12px;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.75));
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 14px 0 18px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(0, 240, 255, 0.35);
+            border-radius: 10px;
+            padding: 10px 8px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-family: 'Orbitron', sans-serif;
+            color: #9dc2e6;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .record-badge {
+            display: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #0b0e1e;
+            background: linear-gradient(90deg, #4affb0, #ffd700);
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-weight: 900;
+            margin-bottom: 10px;
+            animation: hintPulse 0.9s infinite;
+        }
+
+        .end-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .btn-next-heist {
+            background: linear-gradient(90deg, #00c853, #4affb0);
+            color: #061b12;
+            border-color: #ffffff;
+            box-shadow: 0 0 22px rgba(74, 255, 176, 0.65);
+        }
+
+        .btn-menu {
+            background: linear-gradient(180deg, #2b3c66 0%, #192440 100%);
+            border-color: #00f0ff;
+            color: #ffffff;
+        }
+
+        /* Lockdown / Lose Screen */
+        #lose-screen {
+            display: none;
+            background: rgba(20, 4, 10, 0.68);
+            z-index: 70;
+        }
+
+        .lose-card {
+            border-color: #ff2a55;
+            box-shadow: 0 0 38px rgba(255, 42, 85, 0.55), 0 14px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        .lose-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 4.5vw, 3rem);
+            font-weight: 900;
+            color: #ff3b5c;
+            letter-spacing: 4px;
+            margin: 0 0 10px;
+            text-shadow: 0 0 20px rgba(255, 42, 85, 0.85), 3px 3px 0 #000;
+        }
+
+        .lose-desc {
+            font-size: 17px;
+            color: #f0d8de;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Raining Cash & Money Bags (Preserved & Polished) */
         @keyframes fall {
-            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            0% { transform: translateY(-90px) rotate(0deg); opacity: 1; }
+            85% { opacity: 1; }
             100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
         }
+
         .money-particle {
             position: fixed;
-            font-size: 4em;
-            z-index: 5;
+            top: 0;
+            font-size: 3.2em;
+            z-index: 95;
             pointer-events: none;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
             animation: fall linear forwards;
+        }
+
+        /* Responsive Tweaks */
+        @media (max-width: 860px) {
+            .vault-lock { flex-wrap: wrap; gap: 12px; }
+            .comma { display: none; }
+            .briefing-steps, .diff-row { grid-template-columns: 1fr; }
+            #game-wrapper { height: auto; min-height: 95vh; overflow-y: auto; }
+            #game-screen { position: relative; top: auto; left: auto; right: auto; bottom: auto; padding: 72px 12px 20px; gap: 12px; }
         }
     </style>
 </head>
 <body>
 
+    <!-- Existing Audio Files + Optional Looping Heist Theme -->
+    <audio id="audio-theme" src="vault_theme.mp3" loop></audio>
     <audio id="audio-click" src="click.mp3"></audio>
     <audio id="audio-lock" src="lock.mp3"></audio>
     <audio id="audio-alarm" src="alarm.mp3"></audio>
     <audio id="audio-victory" src="heist_victory.mp3"></audio>
 
     <div id="game-wrapper">
+        <!-- Background Layers -->
+        <div id="bg-closed" class="bg-layer"></div>
+        <div id="bg-open" class="bg-layer"></div>
+        <div id="bg-vignette"></div>
+
+        <!-- Visual Effects -->
+        <div id="vault-flash"></div>
         <div id="laser-overlay"></div>
-        <h1>THE VAULT CRACKER</h1>
-        
-        <!-- Start Screen -->
-        <div id="start-screen">
-            <p class="mission-text">Select your security clearance to begin the heist!</p>
-            <button class="diff-btn" id="btn-easy" onclick="startGame('easy')">🟢 EASY<br><small>Up to Thousands</small></button>
-            <br>
-            <button class="diff-btn" id="btn-medium" onclick="startGame('medium')">🟠 MEDIUM<br><small>Up to Millions</small></button>
-            <br>
-            <button class="diff-btn" id="btn-hard" onclick="startGame('hard')">🔴 HARD<br><small>Hundred Millions</small></button>
+
+        <!-- Gameplay HUD -->
+        <div class="hud" id="hud">
+            <div class="hud-group">
+                <span class="diff-pill" id="hud-diff">EASY</span>
+                <div class="locks-row" id="locks-row" title="5 Security Locks"></div>
+            </div>
+
+            <div class="hud-group">
+                <div class="timer-box" id="timer-display">⏱ 00:00</div>
+                <div class="lives-box" id="lives-display" title="Security Alarms Remaining">
+                    <span class="life-siren">🚨</span>
+                    <span class="life-siren">🚨</span>
+                    <span class="life-siren">🚨</span>
+                </div>
+                <button class="icon-btn" id="mute-btn-hud" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                <button class="icon-btn" onclick="showStartScreen()" title="Main Menu">🏠</button>
+            </div>
         </div>
 
-        <!-- Game Screen -->
-        <div id="game-screen">
-            <div class="hud">
-                <div class="level-tracker">VAULT: <span id="level-display">1</span>/8</div>
-                <div class="lives" id="lives-display">🚨🚨🚨</div>
+        <!-- START / INTRODUCTION SCREEN -->
+        <div id="start-screen" class="overlay">
+            <div class="top-corner-nav">
+                <a href="index.html" class="arcade-back">← MATHSTATION</a>
+                <button class="icon-btn" id="mute-btn-start" onclick="toggleMute()" title="Toggle Sound">🔊</button>
             </div>
-            
-            <div id="target-display">Loading Mission...</div>
-            
-            <div class="vault-lock">
-                <!-- Millions Period -->
-                <div class="period-group">
-                    <div class="period-label">Millions</div>
-                    <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(0, 1)">🔼</button>
-                        <div class="number-display" id="digit-0">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(0, -1)">🔽</button>
+
+            <h1 class="game-title">THE VAULT CRACKER</h1>
+            <div class="creator-tag">Created by Mr. Mazen</div>
+
+            <div class="briefing-card">
+                <div class="briefing-title">MISSION BRIEFING — HOW TO CRACK THE VAULT</div>
+                <div class="briefing-steps">
+                    <div class="brief-item">
+                        <strong>1. READ THE CLUE</strong>
+                        Read the whole number in <b>Word Form</b> or <b>Expanded Form</b> at the top.
                     </div>
-                    <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(1, 1)">🔼</button>
-                        <div class="number-display" id="digit-1">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(1, -1)">🔽</button>
+                    <div class="brief-item">
+                        <strong>2. DIAL STANDARD FORM</strong>
+                        Use the arrows (or tap digits) to build the number across <b>Millions</b>, <b>Thousands</b>, and <b>Ones</b>.
                     </div>
-                    <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(2, 1)">🔼</button>
-                        <div class="number-display" id="digit-2">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(2, -1)">🔽</button>
+                    <div class="brief-item">
+                        <strong>3. CRACK 5 LOCKS</strong>
+                        Unlock all <b>5 locks</b> as fast as you can! 3 security alarms trigger a lockdown.
                     </div>
                 </div>
+            </div>
+
+            <div class="diff-row">
+                <button class="diff-card" style="--dcolor:#4affb0; --dglow:rgba(74,255,176,0.45);" onclick="startGame('easy')">
+                    <span class="diff-name">🟢 EASY</span>
+                    <span class="diff-range">Up to Ten Thousands</span>
+                    <span class="diff-best" id="best-easy">BEST: --:--</span>
+                </button>
+
+                <button class="diff-card" style="--dcolor:#ffd700; --dglow:rgba(255,215,0,0.45);" onclick="startGame('medium')">
+                    <span class="diff-name">🟠 MEDIUM</span>
+                    <span class="diff-range">Up to Millions</span>
+                    <span class="diff-best" id="best-medium">BEST: --:--</span>
+                </button>
+
+                <button class="diff-card" style="--dcolor:#ff3b5c; --dglow:rgba(255,59,92,0.45);" onclick="startGame('hard')">
+                    <span class="diff-name">🔴 HARD</span>
+                    <span class="diff-range">Hundred Millions</span>
+                    <span class="diff-best" id="best-hard">BEST: --:--</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GAMEPLAY SCREEN -->
+        <div id="game-screen">
+            <div id="target-panel">
+                <div id="clue-type-tag">WORD FORM</div>
+                <div id="target-display">Loading Mission...</div>
+            </div>
+
+            <div class="vault-lock">
+                <!-- Millions Period -->
+                <div class="period-group" id="period-0">
+                    <div class="period-label">MILLIONS</div>
+                    <div class="dial-container">
+                        <span class="place-mini">H</span>
+                        <button class="arrow-btn" onclick="changeDigit(0, 1)">▲</button>
+                        <div class="number-display" id="digit-0" onclick="changeDigit(0, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(0, -1)">▼</button>
+                    </div>
+                    <div class="dial-container">
+                        <span class="place-mini">T</span>
+                        <button class="arrow-btn" onclick="changeDigit(1, 1)">▲</button>
+                        <div class="number-display" id="digit-1" onclick="changeDigit(1, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(1, -1)">▼</button>
+                    </div>
+                    <div class="dial-container">
+                        <span class="place-mini">O</span>
+                        <button class="arrow-btn" onclick="changeDigit(2, 1)">▲</button>
+                        <div class="number-display" id="digit-2" onclick="changeDigit(2, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(2, -1)">▼</button>
+                    </div>
+                </div>
+
                 <div class="comma">,</div>
 
                 <!-- Thousands Period -->
-                <div class="period-group">
-                    <div class="period-label">Thousands</div>
+                <div class="period-group" id="period-1">
+                    <div class="period-label">THOUSANDS</div>
                     <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(3, 1)">🔼</button>
-                        <div class="number-display" id="digit-3">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(3, -1)">🔽</button>
+                        <span class="place-mini">H</span>
+                        <button class="arrow-btn" onclick="changeDigit(3, 1)">▲</button>
+                        <div class="number-display" id="digit-3" onclick="changeDigit(3, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(3, -1)">▼</button>
                     </div>
                     <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(4, 1)">🔼</button>
-                        <div class="number-display" id="digit-4">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(4, -1)">🔽</button>
+                        <span class="place-mini">T</span>
+                        <button class="arrow-btn" onclick="changeDigit(4, 1)">▲</button>
+                        <div class="number-display" id="digit-4" onclick="changeDigit(4, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(4, -1)">▼</button>
                     </div>
                     <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(5, 1)">🔼</button>
-                        <div class="number-display" id="digit-5">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(5, -1)">🔽</button>
+                        <span class="place-mini">O</span>
+                        <button class="arrow-btn" onclick="changeDigit(5, 1)">▲</button>
+                        <div class="number-display" id="digit-5" onclick="changeDigit(5, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(5, -1)">▼</button>
                     </div>
                 </div>
+
                 <div class="comma">,</div>
 
                 <!-- Ones Period -->
-                <div class="period-group">
-                    <div class="period-label">Ones</div>
+                <div class="period-group" id="period-2">
+                    <div class="period-label">ONES</div>
                     <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(6, 1)">🔼</button>
-                        <div class="number-display" id="digit-6">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(6, -1)">🔽</button>
+                        <span class="place-mini">H</span>
+                        <button class="arrow-btn" onclick="changeDigit(6, 1)">▲</button>
+                        <div class="number-display" id="digit-6" onclick="changeDigit(6, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(6, -1)">▼</button>
                     </div>
                     <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(7, 1)">🔼</button>
-                        <div class="number-display" id="digit-7">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(7, -1)">🔽</button>
+                        <span class="place-mini">T</span>
+                        <button class="arrow-btn" onclick="changeDigit(7, 1)">▲</button>
+                        <div class="number-display" id="digit-7" onclick="changeDigit(7, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(7, -1)">▼</button>
                     </div>
                     <div class="dial-container">
-                        <button class="arrow-btn" onclick="changeDigit(8, 1)">🔼</button>
-                        <div class="number-display" id="digit-8">0</div>
-                        <button class="arrow-btn" onclick="changeDigit(8, -1)">🔽</button>
+                        <span class="place-mini">O</span>
+                        <button class="arrow-btn" onclick="changeDigit(8, 1)">▲</button>
+                        <div class="number-display" id="digit-8" onclick="changeDigit(8, 1)">0</div>
+                        <button class="arrow-btn" onclick="changeDigit(8, -1)">▼</button>
                     </div>
                 </div>
             </div>
 
+            <div id="standard-preview">YOUR NUMBER: <span id="preview-val">0</span></div>
+
             <div class="controls">
-                <button class="hint-btn" onclick="showHint()">HINT</button>
-                <button id="action-btn" onclick="handleAction()">UNLOCK</button>
+                <button class="game-btn btn-reset" onclick="resetDials()">↺ RESET</button>
+                <button class="game-btn btn-hint" onclick="showHint()">💡 HINT</button>
+                <button class="game-btn" id="action-btn" onclick="handleAction()">🔓 UNLOCK</button>
             </div>
-            <div id="feedback"></div>
+
+            <div id="feedback">Spin the dials to match the clue, then tap UNLOCK!</div>
         </div>
 
-        <!-- End Screen -->
-        <div id="end-screen">
-            <h2 id="end-title" class="correct" style="font-size: 2.5em; font-family: 'Press Start 2P', cursive;">ALL VAULTS CRACKED!</h2>
-            <p id="end-desc" class="mission-text">You are a Place Value Master!</p>
-            <button id="btn-restart" onclick="showStartScreen()">PLAY AGAIN</button>
+        <!-- WINNING SCREEN (Vault Swings Open + Cash Rain!) -->
+        <div id="win-screen" class="overlay">
+            <div class="result-card">
+                <div class="record-badge" id="record-badge">★ NEW FASTEST HEIST RECORD! ★</div>
+                <h2 class="win-title">VAULT CRACKED!</h2>
+                <div class="creator-tag" style="margin-bottom:6px;">ALL 5 LOCKS OPENED — ENJOY THE LOOT!</div>
+                <div class="stars-earned" id="stars-earned">⭐⭐⭐</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">HEIST TIME</div>
+                        <div class="stat-val" id="win-time">00:00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">BEST TIME</div>
+                        <div class="stat-val" id="win-best" style="color:#ffd700;">00:00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">DIFFICULTY</div>
+                        <div class="stat-val" id="win-diff" style="color:#00f0ff;">EASY</div>
+                    </div>
+                </div>
+
+                <div class="end-actions">
+                    <button class="game-btn btn-next-heist" id="btn-next-heist" onclick="startNextHeist()">NEXT HEIST ▶</button>
+                    <button class="game-btn btn-menu" onclick="showStartScreen()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOCKDOWN / CAUGHT SCREEN -->
+        <div id="lose-screen" class="overlay">
+            <div class="result-card lose-card">
+                <h2 class="lose-title">LOCKDOWN!</h2>
+                <p class="lose-desc">
+                    All 3 security alarms were triggered and the vault sealed shut!<br>
+                    Check your place values carefully and try the heist again.
+                </p>
+                <div class="end-actions">
+                    <button class="game-btn" style="background:linear-gradient(90deg,#ff3b5c,#ff7b00);" onclick="startGame(currentDifficulty)">TRY AGAIN ↺</button>
+                    <button class="game-btn btn-menu" onclick="showStartScreen()">MAIN MENU</button>
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
+        const LOCKS_PER_HEIST = 5;
+        const BEST_KEYS = {
+            easy: 'vaultCrackerBestEasy',
+            medium: 'vaultCrackerBestMedium',
+            hard: 'vaultCrackerBestHard'
+        };
+
         let currentCode = [0, 0, 0, 0, 0, 0, 0, 0, 0];
         let activeMissions = [];
+        let currentDifficulty = 'easy';
         let currentLevel = 0;
         let lives = 3;
         let isLevelComplete = false;
+        let isMuted = false;
 
-        // --- DIFFICULTY LIBRARIES --- //
-        const easyMissions = [
-            { text: "Word Form: Five hundred twenty", hint: "Hint: The hundreds digit is 5. Leave millions and thousands as 0.", code: [0,0,0,0,0,0,5,2,0] },
-            { text: "Expanded Form: 4,000 + 300 + 9", hint: "Hint: There are 4 thousands. Watch out for the tens place!", code: [0,0,0,0,0,4,3,0,9] },
-            { text: "Word Form: Twelve thousand, four hundred", hint: "Hint: 12 goes in the thousands period.", code: [0,0,0,0,1,2,4,0,0] },
-            { text: "Expanded Form: 80,000 + 5,000 + 10", hint: "Hint: Combine to make 85 in the thousands period.", code: [0,0,0,0,8,5,0,1,0] },
-            { text: "Word Form: Seven thousand, sixteen", hint: "Hint: Make sure there is a zero in the hundreds place.", code: [0,0,0,0,0,7,0,1,6] },
-            { text: "Expanded Form: 900 + 90 + 9", hint: "Hint: Just fill the ones period.", code: [0,0,0,0,0,0,9,9,9] },
-            { text: "Word Form: Fifty thousand, two", hint: "Hint: 50 in the thousands period. 2 in the ones period.", code: [0,0,0,0,5,0,0,0,2] },
-            { text: "Expanded Form: 6,000 + 800 + 40", hint: "Hint: The ones digit is 0.", code: [0,0,0,0,0,6,8,4,0] }
-        ];
+        // Timer State
+        let elapsedSeconds = 0;
+        let timerInterval = null;
+        let moneyTimeouts = [];
 
-        const mediumMissions = [
-            { text: "Word Form: Four hundred thousand, fifty", hint: "Hint: 400 goes in the thousands period.", code: [0,0,0,4,0,0,0,5,0] },
-            { text: "Expanded Form: 700,000 + 20,000 + 9,000", hint: "Hint: 729 goes in the thousands period. The rest are 0.", code: [0,0,0,7,2,9,0,0,0] },
-            { text: "Word Form: Two million, one hundred thousand", hint: "Hint: 2 is your only millions digit.", code: [0,0,2,1,0,0,0,0,0] },
-            { text: "Expanded Form: 5,000,000 + 80,000 + 300", hint: "Hint: Watch out for zeros in the hundred-thousands place.", code: [0,0,5,0,8,0,3,0,0] },
-            { text: "Word Form: Six hundred twelve thousand, nine", hint: "Hint: 612 goes in the thousands period.", code: [0,0,0,6,1,2,0,0,9] },
-            { text: "Expanded Form: 1,000,000 + 400,000 + 6,000 + 70", hint: "Hint: What happened to the ten-thousands?", code: [0,0,1,4,0,6,0,7,0] },
-            { text: "Word Form: Nine million, eleven", hint: "Hint: Lots of zeros between the 9 and the 11!", code: [0,0,9,0,0,0,0,1,1] },
-            { text: "Expanded Form: 300,000 + 50,000 + 4,000 + 2", hint: "Hint: 354 goes in the thousands period.", code: [0,0,0,3,5,4,0,0,2] }
-        ];
+        // --- WHOLE-NUMBER MISSION POOLS (10 per difficulty; 5 random per heist) ---
+        const missionPools = {
+            easy: [
+                { type: "WORD FORM", text: "Five hundred twenty", hint: "Put 520 in the Ones period (5 Hundreds, 2 Tens, 0 Ones). Leave Millions and Thousands as 0.", code: [0,0,0,0,0,0,5,2,0] },
+                { type: "EXPANDED FORM", text: "4,000 + 300 + 9", hint: "Put 4 in the Thousands period and 309 in Ones. Don't forget the 0 in the Tens place!", code: [0,0,0,0,0,4,3,0,9] },
+                { type: "WORD FORM", text: "Twelve thousand, four hundred", hint: "Put 12 in the Thousands period and 400 in the Ones period.", code: [0,0,0,0,1,2,4,0,0] },
+                { type: "EXPANDED FORM", text: "80,000 + 5,000 + 10", hint: "Combine 80,000 + 5,000 to put 85 in Thousands, and put 010 in Ones.", code: [0,0,0,0,8,5,0,1,0] },
+                { type: "WORD FORM", text: "Seven thousand, sixteen", hint: "Put 7 in the Thousands period and 016 in Ones (0 Hundreds, 1 Ten, 6 Ones).", code: [0,0,0,0,0,7,0,1,6] },
+                { type: "EXPANDED FORM", text: "900 + 90 + 9", hint: "Only fill the Ones period with 999. Leave Millions and Thousands as 0.", code: [0,0,0,0,0,0,9,9,9] },
+                { type: "WORD FORM", text: "Fifty thousand, two", hint: "Put 50 in the Thousands period and 002 in the Ones period.", code: [0,0,0,0,5,0,0,0,2] },
+                { type: "EXPANDED FORM", text: "6,000 + 800 + 40", hint: "Put 6 in Thousands and 840 in Ones (watch the 0 in the Ones digit).", code: [0,0,0,0,0,6,8,4,0] },
+                { type: "WORD FORM", text: "Thirty-four thousand, eighty", hint: "Put 34 in Thousands and 080 in Ones (0 Hundreds, 8 Tens, 0 Ones).", code: [0,0,0,0,3,4,0,8,0] },
+                { type: "EXPANDED FORM", text: "70,000 + 200 + 5", hint: "Put 70 in Thousands (7 Ten-Thousands, 0 Thousands) and 205 in Ones.", code: [0,0,0,0,7,0,2,0,5] }
+            ],
+            medium: [
+                { type: "WORD FORM", text: "Four hundred thousand, fifty", hint: "Put 400 in the Thousands period and 050 in the Ones period.", code: [0,0,0,4,0,0,0,5,0] },
+                { type: "EXPANDED FORM", text: "700,000 + 20,000 + 9,000", hint: "Combine all three into 729 in the Thousands period. Keep Ones as 000.", code: [0,0,0,7,2,9,0,0,0] },
+                { type: "WORD FORM", text: "Two million, one hundred thousand", hint: "Put 2 in Millions, 100 in Thousands, and 000 in Ones.", code: [0,0,2,1,0,0,0,0,0] },
+                { type: "EXPANDED FORM", text: "5,000,000 + 80,000 + 300", hint: "Put 5 in Millions, 080 in Thousands (no Hundred-Thousands!), and 300 in Ones.", code: [0,0,5,0,8,0,3,0,0] },
+                { type: "WORD FORM", text: "Six hundred twelve thousand, nine", hint: "Put 612 in the Thousands period and 009 in the Ones period.", code: [0,0,0,6,1,2,0,0,9] },
+                { type: "EXPANDED FORM", text: "1,000,000 + 400,000 + 6,000 + 70", hint: "Put 1 in Millions, 406 in Thousands (0 Ten-Thousands), and 070 in Ones.", code: [0,0,1,4,0,6,0,7,0] },
+                { type: "WORD FORM", text: "Nine million, eleven", hint: "Put 9 in Millions, 000 in Thousands, and 011 in Ones!", code: [0,0,9,0,0,0,0,1,1] },
+                { type: "EXPANDED FORM", text: "300,000 + 50,000 + 4,000 + 2", hint: "Put 354 in the Thousands period and 002 in the Ones period.", code: [0,0,0,3,5,4,0,0,2] },
+                { type: "WORD FORM", text: "Four million, thirty thousand, five hundred", hint: "Put 4 in Millions, 030 in Thousands, and 500 in Ones.", code: [0,0,4,0,3,0,5,0,0] },
+                { type: "EXPANDED FORM", text: "8,000,000 + 90,000 + 40 + 6", hint: "Put 8 in Millions, 090 in Thousands, and 046 in Ones.", code: [0,0,8,0,9,0,0,4,6] }
+            ],
+            hard: [
+                { type: "WORD FORM", text: "Fifty-two million, four hundred thousand", hint: "Put 052 in Millions, 400 in Thousands, and 000 in Ones.", code: [0,5,2,4,0,0,0,0,0] },
+                { type: "EXPANDED FORM", text: "100,000,000 + 20,000,000 + 5,000", hint: "Put 120 in Millions, 005 in Thousands, and 000 in Ones.", code: [1,2,0,0,0,5,0,0,0] },
+                { type: "WORD FORM", text: "Three hundred million, six thousand, ten", hint: "Put 300 in Millions, 006 in Thousands, and 010 in Ones.", code: [3,0,0,0,0,6,0,1,0] },
+                { type: "EXPANDED FORM", text: "80,000,000 + 4,000,000 + 900,000 + 7", hint: "Put 084 in Millions, 900 in Thousands, and 007 in Ones.", code: [0,8,4,9,0,0,0,0,7] },
+                { type: "WORD FORM", text: "Nine hundred ninety million, nine", hint: "Put 990 in Millions, 000 in Thousands, and 009 in Ones.", code: [9,9,0,0,0,0,0,0,9] },
+                { type: "EXPANDED FORM", text: "400,000,000 + 60,000 + 300 + 80", hint: "Put 400 in Millions, 060 in Thousands, and 380 in Ones.", code: [4,0,0,0,6,0,3,8,0] },
+                { type: "WORD FORM", text: "Seventy million, two hundred thousand, forty", hint: "Put 070 in Millions, 200 in Thousands, and 040 in Ones.", code: [0,7,0,2,0,0,0,4,0] },
+                { type: "EXPANDED FORM", text: "600,000,000 + 50,000,000 + 1,000,000 + 2", hint: "Combine into 651 in Millions, 000 in Thousands, and 002 in Ones.", code: [6,5,1,0,0,0,0,0,2] },
+                { type: "WORD FORM", text: "Two hundred five million, eighty thousand, seven", hint: "Put 205 in Millions, 080 in Thousands, and 007 in Ones.", code: [2,0,5,0,8,0,0,0,7] },
+                { type: "EXPANDED FORM", text: "700,000,000 + 3,000,000 + 400,000 + 90", hint: "Put 703 in Millions, 400 in Thousands, and 090 in Ones.", code: [7,0,3,4,0,0,0,9,0] }
+            ]
+        };
 
-        const hardMissions = [
-            { text: "Word Form: Fifty-two million, four hundred thousand", hint: "Hint: 52 in the millions period. 400 in thousands.", code: [0,5,2,4,0,0,0,0,0] },
-            { text: "Expanded Form: 100,000,000 + 20,000,000 + 5,000", hint: "Hint: 120 in the millions period.", code: [1,2,0,0,0,5,0,0,0] },
-            { text: "Word Form: Three hundred million, six thousand, ten", hint: "Hint: Check the zeros in the thousands period carefully.", code: [3,0,0,0,0,6,0,1,0] },
-            { text: "Expanded Form: 80,000,000 + 4,000,000 + 900,000 + 7", hint: "Hint: 84 goes in the millions period.", code: [0,8,4,9,0,0,0,0,7] },
-            { text: "Word Form: Nine hundred ninety million, nine", hint: "Hint: 990 in the millions period. 9 in the ones place.", code: [9,9,0,0,0,0,0,0,9] },
-            { text: "Expanded Form: 400,000,000 + 60,000 + 300 + 80", hint: "Hint: Watch out for the empty millions digits.", code: [4,0,0,0,6,0,3,8,0] },
-            { text: "Word Form: Seventy million, two hundred thousand, forty", hint: "Hint: 70 in the millions. 200 in the thousands.", code: [0,7,0,2,0,0,0,4,0] },
-            { text: "Expanded Form: 600,000,000 + 50,000,000 + 1,000,000 + 2", hint: "Hint: 651 goes in the millions period.", code: [6,5,1,0,0,0,0,0,2] }
-        ];
+        // Init on Load
+        document.addEventListener('DOMContentLoaded', () => {
+            setupAudioVolumes();
+            refreshBestTimesUI();
+        });
+
+        function setupAudioVolumes() {
+            const vols = {
+                'audio-theme': 0.22,
+                'audio-click': 0.5,
+                'audio-lock': 0.6,
+                'audio-alarm': 0.45,
+                'audio-victory': 0.65
+            };
+            Object.entries(vols).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (el) el.volume = v;
+            });
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            ['audio-theme', 'audio-click', 'audio-lock', 'audio-alarm', 'audio-victory'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.muted = isMuted;
+            });
+            const icon = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-btn-hud').innerText = icon;
+            document.getElementById('mute-btn-start').innerText = icon;
+        }
 
         function playAudio(id) {
-            let audio = document.getElementById(id);
-            if(audio) {
+            if (isMuted) return;
+            const audio = document.getElementById(id);
+            if (audio) {
                 audio.currentTime = 0;
-                audio.play().catch(e=>{});
+                audio.play().catch(() => {});
             }
         }
 
+        function stopAudio(id) {
+            const audio = document.getElementById(id);
+            if (audio) {
+                audio.pause();
+                audio.currentTime = 0;
+            }
+        }
+
+        function formatTime(totalSec) {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function refreshBestTimesUI() {
+            ['easy', 'medium', 'hard'].forEach(diff => {
+                const saved = parseInt(localStorage.getItem(BEST_KEYS[diff]), 10);
+                const el = document.getElementById('best-' + diff);
+                if (el) {
+                    el.innerText = !isNaN(saved) ? `BEST: ${formatTime(saved)}` : 'BEST: --:--';
+                }
+            });
+        }
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function clearMoneyRain() {
+            moneyTimeouts.forEach(t => clearTimeout(t));
+            moneyTimeouts = [];
+            document.querySelectorAll('.money-particle').forEach(el => el.remove());
+        }
+
         function showStartScreen() {
-            document.getElementById("start-screen").style.display = "block";
-            document.getElementById("game-screen").style.display = "none";
-            document.getElementById("end-screen").style.display = "none";
-            let vAudio = document.getElementById('audio-victory');
-            if(vAudio) vAudio.pause();
+            stopTimer();
+            clearMoneyRain();
+            stopAudio('audio-victory');
+            stopAudio('audio-theme');
+
+            const wrapper = document.getElementById('game-wrapper');
+            wrapper.classList.remove('vault-opened', 'lockdown-filter');
+            document.getElementById('laser-overlay').style.display = 'none';
+
+            document.getElementById('start-screen').style.display = 'flex';
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+
+            refreshBestTimesUI();
         }
 
         function startGame(difficulty) {
-            if (difficulty === 'easy') activeMissions = easyMissions;
-            else if (difficulty === 'medium') activeMissions = mediumMissions;
-            else if (difficulty === 'hard') activeMissions = hardMissions;
-
-            document.getElementById("start-screen").style.display = "none";
-            document.getElementById("game-screen").style.display = "block";
-            
+            currentDifficulty = difficulty;
+            activeMissions = shuffleArray(missionPools[difficulty]).slice(0, LOCKS_PER_HEIST);
             currentLevel = 0;
             lives = 3;
+            elapsedSeconds = 0;
+
+            clearMoneyRain();
+            stopAudio('audio-victory');
+
+            const wrapper = document.getElementById('game-wrapper');
+            wrapper.classList.remove('vault-opened', 'lockdown-filter');
+            document.getElementById('laser-overlay').style.display = 'none';
+            document.getElementById('vault-flash').className = '';
+
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('game-screen').style.display = 'flex';
+
+            document.getElementById('hud-diff').innerText = difficulty.toUpperCase();
+
+            // Play optional background music if present
+            const theme = document.getElementById('audio-theme');
+            if (theme && !isMuted) {
+                theme.currentTime = 0;
+                theme.play().catch(() => {});
+            }
+
             updateHUD();
+            startTimer();
             loadMission();
         }
 
+        function startNextHeist() {
+            if (currentDifficulty === 'easy') startGame('medium');
+            else if (currentDifficulty === 'medium') startGame('hard');
+            else startGame('hard');
+        }
+
+        function startTimer() {
+            stopTimer();
+            document.getElementById('timer-display').innerText = '⏱ 00:00';
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                document.getElementById('timer-display').innerText = '⏱ ' + formatTime(elapsedSeconds);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
         function updateHUD() {
-            let hearts = "";
-            for(let i=0; i<lives; i++) hearts += "🚨";
-            document.getElementById('lives-display').innerText = hearts;
+            // 5 Locks Indicator
+            const locksRow = document.getElementById('locks-row');
+            locksRow.innerHTML = '';
+            for (let i = 0; i < LOCKS_PER_HEIST; i++) {
+                const pip = document.createElement('span');
+                pip.className = 'lock-pip';
+                if (i < currentLevel || (i === currentLevel && isLevelComplete)) {
+                    pip.classList.add('cracked');
+                    pip.innerText = '🔓';
+                } else if (i === currentLevel) {
+                    pip.classList.add('active');
+                    pip.innerText = '🔒';
+                } else {
+                    pip.innerText = '🔒';
+                }
+                locksRow.appendChild(pip);
+            }
+
+            // 3 Security Alarms
+            const sirens = document.querySelectorAll('#lives-display .life-siren');
+            sirens.forEach((el, idx) => {
+                el.classList.toggle('lost', idx >= lives);
+            });
         }
 
         function updateDisplay() {
             for (let i = 0; i < 9; i++) {
-                document.getElementById(`digit-${i}`).innerText = currentCode[i];
+                const el = document.getElementById(`digit-${i}`);
+                el.innerText = currentCode[i];
+                el.classList.toggle('nonzero', currentCode[i] !== 0);
+                el.classList.toggle('locked-green', isLevelComplete);
             }
+
+            // Live formatted standard-form preview
+            const numValue = parseInt(currentCode.join(''), 10);
+            document.getElementById('preview-val').innerText = numValue.toLocaleString('en-US');
         }
 
         function changeDigit(index, amount) {
-            if(isLevelComplete) return; 
+            if (isLevelComplete) return;
             playAudio('audio-click');
             let newValue = currentCode[index] + amount;
             if (newValue > 9) newValue = 0;
@@ -457,121 +1335,230 @@
             updateDisplay();
         }
 
-        function loadMission() {
+        function resetDials() {
+            if (isLevelComplete) return;
+            playAudio('audio-click');
             currentCode = [0, 0, 0, 0, 0, 0, 0, 0, 0];
             updateDisplay();
+            setFeedback('Dials reset to 0. Build the number again!', '');
+        }
+
+        function loadMission() {
+            currentCode = [0, 0, 0, 0, 0, 0, 0, 0, 0];
             isLevelComplete = false;
-            
-            document.getElementById("target-display").innerText = activeMissions[currentLevel].text;
-            document.getElementById("level-display").innerText = currentLevel + 1;
-            document.getElementById("feedback").innerText = "";
-            
-            let actionBtn = document.getElementById("action-btn");
-            actionBtn.innerText = "UNLOCK";
-            actionBtn.className = "";
+            clearPeriodHighlights();
+            updateDisplay();
+            updateHUD();
+
+            const mission = activeMissions[currentLevel];
+            document.getElementById('clue-type-tag').innerText = `LOCK ${currentLevel + 1} OF ${LOCKS_PER_HEIST}  •  ${mission.type}`;
+            document.getElementById('target-display').innerText = mission.text;
+
+            const actionBtn = document.getElementById('action-btn');
+            actionBtn.innerText = '🔓 UNLOCK';
+            actionBtn.className = 'game-btn';
+
+            setFeedback('Dial the matching standard form, then tap UNLOCK!', '');
+        }
+
+        function setFeedback(msg, styleClass) {
+            const fb = document.getElementById('feedback');
+            fb.className = styleClass;
+            fb.innerText = msg;
+        }
+
+        function clearPeriodHighlights() {
+            for (let p = 0; p < 3; p++) {
+                document.getElementById(`period-${p}`).classList.remove('hint-highlight');
+            }
         }
 
         function showHint() {
-            if(isLevelComplete) return;
-            let feedback = document.getElementById("feedback");
-            feedback.innerText = activeMissions[currentLevel].hint;
-            feedback.className = "hint-text";
+            if (isLevelComplete) return;
+            const mission = activeMissions[currentLevel];
+            clearPeriodHighlights();
+
+            // Highlight the first period that does not yet match the target
+            const target = mission.code;
+            const periodNames = ['Millions', 'Thousands', 'Ones'];
+            let mismatchPeriod = -1;
+
+            for (let p = 0; p < 3; p++) {
+                const start = p * 3;
+                if (
+                    currentCode[start] !== target[start] ||
+                    currentCode[start + 1] !== target[start + 1] ||
+                    currentCode[start + 2] !== target[start + 2]
+                ) {
+                    mismatchPeriod = p;
+                    break;
+                }
+            }
+
+            if (mismatchPeriod !== -1) {
+                const periodEl = document.getElementById(`period-${mismatchPeriod}`);
+                void periodEl.offsetWidth;
+                periodEl.classList.add('hint-highlight');
+                setFeedback(`💡 ${mission.hint} (Check the glowing ${periodNames[mismatchPeriod]} box!)`, 'fb-hint');
+            } else {
+                setFeedback(`💡 ${mission.hint}`, 'fb-hint');
+            }
         }
 
         function handleAction() {
             if (isLevelComplete) {
                 currentLevel++;
-                if (currentLevel < activeMissions.length) {
+                if (currentLevel < LOCKS_PER_HEIST) {
                     loadMission();
                 } else {
                     winGame();
                 }
-            } else {
-                let targetCode = activeMissions[currentLevel].code;
-                let isCorrect = true;
-                
-                for (let i = 0; i < 9; i++) {
-                    if (currentCode[i] !== targetCode[i]) {
-                        isCorrect = false;
-                        break;
-                    }
-                }
+                return;
+            }
 
-                let feedback = document.getElementById("feedback");
-                if (isCorrect) {
-                    playAudio('audio-lock');
-                    feedback.innerText = "✅ VAULT CRACKED!";
-                    feedback.className = "correct";
-                    isLevelComplete = true;
-                    
-                    let actionBtn = document.getElementById("action-btn");
-                    actionBtn.innerText = "NEXT VAULT";
-                    actionBtn.className = "next-level";
+            const targetCode = activeMissions[currentLevel].code;
+            let isCorrect = true;
+            for (let i = 0; i < 9; i++) {
+                if (currentCode[i] !== targetCode[i]) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+
+            if (isCorrect) {
+                playAudio('audio-lock');
+                isLevelComplete = true;
+                clearPeriodHighlights();
+                updateDisplay();
+                updateHUD();
+
+                const isFinalLock = (currentLevel === LOCKS_PER_HEIST - 1);
+                if (isFinalLock) {
+                    stopTimer();
+                    setFeedback('🔓 FINAL LOCK CRACKED! SWINGING OPEN THE VAULT...', 'fb-correct');
+                    const actionBtn = document.getElementById('action-btn');
+                    actionBtn.innerText = 'OPENING...';
+                    actionBtn.className = 'game-btn next-lock';
+                    setTimeout(() => winGame(), 850);
                 } else {
-                    playAudio('audio-alarm');
-                    
-                    let wrapper = document.getElementById('game-wrapper');
-                    let laser = document.getElementById('laser-overlay');
-                    
-                    wrapper.classList.add('shake-error');
-                    laser.style.display = 'block';
-                    
-                    lives--;
-                    updateHUD();
-                    feedback.innerText = "❌ SECURITY TRIGGERED!";
-                    feedback.className = "incorrect";
-
-                    setTimeout(() => { 
-                        wrapper.classList.remove('shake-error'); 
-                        laser.style.display = 'none';
-                        if(lives <= 0) loseGame();
-                    }, 500);
+                    setFeedback(`✅ LOCK ${currentLevel + 1} CRACKED! Great place value work!`, 'fb-correct');
+                    const actionBtn = document.getElementById('action-btn');
+                    actionBtn.innerText = 'NEXT LOCK ▶';
+                    actionBtn.className = 'game-btn next-lock';
                 }
+            } else {
+                playAudio('audio-alarm');
+
+                const wrapper = document.getElementById('game-wrapper');
+                const laser = document.getElementById('laser-overlay');
+
+                wrapper.classList.remove('shake-error');
+                void wrapper.offsetWidth;
+                wrapper.classList.add('shake-error');
+                laser.style.display = 'block';
+
+                lives--;
+                updateHUD();
+                setFeedback('❌ LASER ALARM TRIGGERED! Double-check each period or tap HINT!', 'fb-error');
+
+                setTimeout(() => {
+                    wrapper.classList.remove('shake-error');
+                    if (lives <= 0) {
+                        loseGame();
+                    } else {
+                        laser.style.display = 'none';
+                    }
+                }, 650);
             }
         }
 
-        function loseGame() {
-            document.getElementById("game-screen").style.display = "none";
-            document.getElementById("end-screen").style.display = "block";
-            
-            let title = document.getElementById("end-title");
-            title.innerText = "CAUGHT!";
-            title.style.color = "#e74c3c";
-            
-            document.getElementById("end-desc").innerText = "The alarms went off and the vault locked down. Review your place values and try the heist again!";
+        function winGame() {
+            stopTimer();
+            stopAudio('audio-theme');
+            playAudio('audio-victory');
+
+            // Hide gameplay UI so students see the vault open!
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'none';
+
+            // Trigger Golden Flash + Swap to Open Vault Background
+            const flash = document.getElementById('vault-flash');
+            flash.className = '';
+            void flash.offsetWidth;
+            flash.classList.add('flash-gold');
+            document.getElementById('game-wrapper').classList.add('vault-opened');
+
+            // Check & Save Best Time
+            const key = BEST_KEYS[currentDifficulty];
+            const prevBest = parseInt(localStorage.getItem(key), 10);
+            let isNewRecord = false;
+            let bestTime = elapsedSeconds;
+
+            if (isNaN(prevBest) || elapsedSeconds < prevBest) {
+                localStorage.setItem(key, elapsedSeconds);
+                isNewRecord = true;
+                bestTime = elapsedSeconds;
+            } else {
+                bestTime = prevBest;
+            }
+
+            // Calculate Stars (3 stars = 0 mistakes, 2 stars = 1 mistake, 1 star = 2 mistakes)
+            const starCount = Math.max(1, lives);
+            document.getElementById('stars-earned').innerText = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
+
+            document.getElementById('win-time').innerText = formatTime(elapsedSeconds);
+            document.getElementById('win-best').innerText = formatTime(bestTime);
+            document.getElementById('win-diff').innerText = currentDifficulty.toUpperCase();
+            document.getElementById('record-badge').style.display = isNewRecord ? 'inline-block' : 'none';
+
+            // Configure Next Heist Button
+            const nextBtn = document.getElementById('btn-next-heist');
+            if (currentDifficulty === 'easy') {
+                nextBtn.innerText = 'NEXT HEIST: MEDIUM ▶';
+            } else if (currentDifficulty === 'medium') {
+                nextBtn.innerText = 'NEXT HEIST: HARD ▶';
+            } else {
+                nextBtn.innerText = 'NEW HARD HEIST ▶';
+            }
+
+            triggerMoneyRain();
+
+            setTimeout(() => {
+                document.getElementById('win-screen').style.display = 'flex';
+            }, 450);
         }
 
-        function winGame() {
-            document.getElementById("game-screen").style.display = "none";
-            document.getElementById("end-screen").style.display = "block";
-            
-            let title = document.getElementById("end-title");
-            title.innerText = "ALL VAULTS CRACKED!";
-            title.style.color = "#f1c40f";
-            document.getElementById("end-desc").innerText = "You are a Place Value Master! Enjoy the loot!";
+        function loseGame() {
+            stopTimer();
+            stopAudio('audio-theme');
 
-            playAudio('audio-victory');
-            triggerMoneyRain();
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('game-wrapper').classList.add('lockdown-filter');
+            document.getElementById('laser-overlay').style.display = 'block';
+            document.getElementById('lose-screen').style.display = 'flex';
         }
 
         function triggerMoneyRain() {
-            for (let i = 0; i < 60; i++) {
-                let money = document.createElement("div");
-                money.innerText = Math.random() > 0.5 ? "💵" : "💰";
-                money.className = "money-particle";
-                
-                money.style.left = Math.random() * 100 + "vw";
-                let duration = Math.random() * 3 + 2; 
-                let delay = Math.random() * 2; 
-                
-                money.style.animationDuration = duration + "s";
-                money.style.animationDelay = delay + "s";
-                
+            clearMoneyRain();
+            for (let i = 0; i < 65; i++) {
+                const money = document.createElement('div');
+                money.innerText = Math.random() > 0.45 ? '💵' : '💰';
+                money.className = 'money-particle';
+
+                money.style.left = (Math.random() * 96) + 'vw';
+                const duration = Math.random() * 2.6 + 2.2;
+                const delay = Math.random() * 2.2;
+
+                money.style.animationDuration = duration + 's';
+                money.style.animationDelay = delay + 's';
+
                 document.body.appendChild(money);
-                
-                setTimeout(() => {
+
+                const tid = setTimeout(() => {
                     money.remove();
                 }, (duration + delay) * 1000);
+                moneyTimeouts.push(tid);
             }
         }
     </script>
