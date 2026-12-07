@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A-Mazen-g Math Arcade | Grade 5</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1f1047 0%, #0b071a 60%, #05030d 100%);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+            padding: 32px 20px 50px;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 38px;
+        }
+
+        .grade-pill {
+            display: inline-block;
+            background: rgba(0, 240, 255, 0.14);
+            border: 2px solid #00f0ff;
+            color: #00f0ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            letter-spacing: 2px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.4rem);
+            font-weight: 900;
+            letter-spacing: 2px;
+            line-height: 1.15;
+            background: linear-gradient(90deg, #ff2a85, #ffd700, #00f0ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(255, 42, 133, 0.35));
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #cfc6eb;
+            max-width: 620px;
+            margin: 0 auto;
+        }
+
+        /* Games Grid */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 24px;
+        }
+
+        .game-card {
+            background: rgba(20, 12, 44, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        }
+
+        .game-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent, #00f0ff);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6), 0 0 22px var(--accent-glow, rgba(0, 240, 255, 0.35));
+        }
+
+        /* Card Banner */
+        .card-banner {
+            height: 145px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+        }
+
+        .card-banner::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(10, 6, 24, 0.15) 0%, rgba(20, 12, 44, 0.88) 100%);
+        }
+
+        .banner-icon {
+            font-size: 56px;
+            z-index: 2;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+        }
+
+        .chapter-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 3;
+            background: rgba(10, 6, 24, 0.82);
+            border: 1.5px solid var(--accent, #00f0ff);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            letter-spacing: 1px;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .highscore-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 3;
+            background: rgba(255, 215, 0, 0.18);
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            padding: 4px 9px;
+            border-radius: 6px;
+        }
+
+        /* Card Body */
+        .card-body {
+            padding: 18px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+
+        .game-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+
+        .game-desc {
+            font-size: 15px;
+            line-height: 1.5;
+            color: #cfc6eb;
+            margin-bottom: 18px;
+            flex-grow: 1;
+        }
+
+        .play-btn {
+            display: block;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--accent, #00f0ff);
+            color: #090516;
+            transition: filter 0.15s ease;
+        }
+
+        .game-card:hover .play-btn {
+            filter: brightness(1.15);
+        }
+
+        /* Coming Soon Placeholder Card */
+        .coming-soon-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2.5px dashed rgba(0, 240, 255, 0.35);
+            border-radius: 16px;
+            min-height: 310px;
+            padding: 28px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: #9e94c2;
+        }
+
+        .soon-icon {
+            font-size: 52px;
+            margin-bottom: 14px;
+            animation: floatPulse 2.2s ease-in-out infinite;
+        }
+
+        @keyframes floatPulse {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.75; }
+            50% { transform: translateY(-6px) scale(1.08); opacity: 1; }
+        }
+
+        .soon-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 19px;
+            color: #00f0ff;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .soon-desc {
+            font-size: 15px;
+            line-height: 1.5;
+            max-width: 240px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 44px;
+            font-size: 14px;
+            color: #8c82b0;
+            letter-spacing: 1px;
+        }
+
+        footer strong {
+            color: #00f0ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="grade-pill">GRADE 5 MATH • PRESS START</div>
+            <h1>A-MAZEN-G MATH ARCADE</h1>
+            <p class="subtitle">Pick a game below to practice your math skills, beat your high score, and level up!</p>
+        </header>
+
+        <main class="games-grid" id="games-grid"></main>
+
+        <footer>
+            Created by <strong>Mr. Mazen</strong> • New levels unlock throughout the school year!
+        </footer>
+    </div>
+
+    <script>
+        /* =========================================================
+           ADD OR EDIT YOUR GAMES HERE!
+           Just copy one { ... } block and change the details.
+           Make sure "file" matches your exact .html filename on GitHub.
+           ========================================================= */
+        const GAMES = [
+            {
+                title: "Vice Decimal Rush",
+                file: "ViceDecimalRush.html",
+                chapter: "DECIMALS (+ & −)",
+                description: "Adding and subtracting decimals step by step with placeholder zeros, carrying, and borrowing.",
+                image: "vice_bg.png", // Uses your background image as the card cover
+                icon: "🏎️",
+                accent: "#ff2a85",
+                glow: "rgba(255, 42, 133, 0.4)",
+                highScoreKey: "viceDecimalRushHighScore"
+            },
+            {
+                title: "Decimal Pitfall",
+                file: "DecimalPitfall.html", // Update if your filename is different
+                chapter: "CHAPTER 3 REVIEW",
+                description: "Full Chapter 3 decimals review: reading, writing, fractions, comparing, and rounding decimals.",
+                image: "", // Optional: add your jungle background filename here
+                icon: "🌴",
+                accent: "#4affb0",
+                glow: "rgba(74, 255, 176, 0.35)",
+                highScoreKey: ""
+            },
+            {
+                title: "Long Division Challenge",
+                file: "DivisionGame.html", // <-- Replace with your actual division game filename
+                chapter: "CHAPTER 2",
+                description: "Practice dividing multi-digit whole numbers by 1-digit and 2-digit divisors.",
+                image: "",
+                icon: "⚡",
+                accent: "#ffd700",
+                glow: "rgba(255, 215, 0, 0.35)",
+                highScoreKey: ""
+            }
+        ];
+
+        const grid = document.getElementById("games-grid");
+
+        GAMES.forEach(game => {
+            const card = document.createElement("a");
+            card.className = "game-card";
+            card.href = game.file;
+            card.style.setProperty("--accent", game.accent);
+            card.style.setProperty("--accent-glow", game.glow);
+
+            // Show student's saved High Score on the card if they've played before
+            let scoreBadgeHTML = "";
+            if (game.highScoreKey) {
+                const best = parseInt(localStorage.getItem(game.highScoreKey), 10);
+                if (best > 0) {
+                    scoreBadgeHTML = `<span class="highscore-badge">BEST: ${best}</span>`;
+                }
+            }
+
+            const bannerStyle = game.image
+                ? `background-image: url('${game.image}');`
+                : `background: linear-gradient(135deg, #24104f 0%, #100826 100%);`;
+
+            card.innerHTML = `
+                <div class="card-banner" style="${bannerStyle}">
+                    <span class="chapter-badge">${game.chapter}</span>
+                    ${scoreBadgeHTML}
+                    ${game.image ? "" : `<span class="banner-icon">${game.icon}</span>`}
+                </div>
+                <div class="card-body">
+                    <h2 class="game-name">${game.title}</h2>
+                    <p class="game-desc">${game.description}</p>
+                    <span class="play-btn">PLAY GAME ▶</span>
+                </div>
+            `;
+
+            grid.appendChild(card);
+        });
+
+        // Permanent "Coming Soon" placeholder card at the end of the grid
+        const soonCard = document.createElement("div");
+        soonCard.className = "coming-soon-card";
+        soonCard.innerHTML = `
+            <div class="soon-icon">🎮</div>
+            <h2 class="soon-title">MORE GAMES<br>COMING SOON!</h2>
+            <p class="soon-desc">New Grade 5 math missions are under construction. Check back soon for the next challenge!</p>
+        `;
+        grid.appendChild(soonCard);
+    </script>
+</body>
+</html>
