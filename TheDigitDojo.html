@@ -3,417 +3,1469 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Digit Dojo</title>
+    <title>The Digit Dojo | MathStation</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
 
-        body {
-            font-family: 'Roboto', sans-serif;
-            background-color: #111;
-            margin: 0;
-            padding: 20px;
-            color: white;
-            text-align: center;
-            overflow-x: hidden;
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        #game-wrapper {
-            background-color: #000;
-            max-width: 1000px;
-            margin: 0 auto;
-            border-radius: 15px;
-            border: 6px solid #f1c40f;
-            box-shadow: 0 0 30px rgba(241, 196, 15, 0.4);
-            position: relative;
+        body {
+            margin: 0;
+            padding: 12px;
+            background: radial-gradient(circle at top, #2c0b1e 0%, #090612 100%);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
             overflow: hidden;
         }
 
-        /* Top HUD: Health Bars */
+        #game-wrapper {
+            width: 1020px;
+            max-width: 98vw;
+            height: 700px;
+            max-height: 96vh;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid #ff9f1c;
+            border-radius: 16px;
+            box-shadow: 0 0 32px rgba(255, 159, 28, 0.4), 0 0 60px rgba(255, 42, 85, 0.2);
+            background-color: #0d0814;
+        }
+
+        /* Background Stage Behind Start & End Overlays */
+        #stage-backdrop {
+            position: absolute;
+            inset: 0;
+            background-image: url('stage.jpg');
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+            transition: filter 0.6s ease;
+        }
+
+        #game-wrapper.defeated-filter #stage-backdrop {
+            filter: grayscale(85%) contrast(1.25) brightness(0.45);
+        }
+
+        /* Gameplay Container */
+        #game-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+        }
+
+        /* Top HUD */
         .hud {
             display: flex;
             justify-content: space-between;
-            padding: 20px;
-            background-color: rgba(0, 0, 0, 0.9);
-            border-bottom: 4px solid #333;
-            position: relative;
-            z-index: 5;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            background: rgba(12, 8, 22, 0.9);
+            border-bottom: 3px solid rgba(255, 159, 28, 0.55);
+            backdrop-filter: blur(5px);
+            z-index: 40;
         }
 
         .health-container {
-            width: 40%;
+            width: 31%;
+        }
+
+        .name-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
         }
 
         .name-tag {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 1em;
-            margin-bottom: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 1px;
             text-transform: uppercase;
-            text-shadow: 2px 2px 0px #000;
+            text-shadow: 0 2px 4px #000;
+        }
+
+        .hp-pct {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #d7deef;
         }
 
         .health-bar-bg {
             width: 100%;
-            height: 30px;
-            background-color: #333;
-            border: 3px solid #fff;
-            border-radius: 5px;
-            position: relative;
+            height: 22px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #ffffff;
+            border-radius: 7px;
+            overflow: hidden;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8);
         }
 
         .health-bar-fill {
             height: 100%;
             width: 100%;
-            background-color: #2ecc71;
-            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(90deg, #00c853, #4affb0);
+            transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 12px rgba(74, 255, 176, 0.6);
         }
 
-        #enemy-health-fill { background-color: #e74c3c; }
+        #enemy-health-fill {
+            background: linear-gradient(90deg, #ff1e56, #ff6b35);
+            box-shadow: 0 0 12px rgba(255, 42, 85, 0.65);
+        }
 
-        /* The Battle Arena - Updated for Custom Background */
+        .hud-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 240px;
+        }
+
+        .hud-top-stats {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .belt-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 3px 9px;
+            border-radius: 6px;
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+        }
+
+        .round-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.12);
+            border: 1.5px solid rgba(0, 240, 255, 0.5);
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+
+        .score-combo-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.55);
+        }
+
+        .score-text span {
+            color: #ffd700;
+        }
+
+        #combo-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ff9f1c, #ff2a55);
+            color: #ffffff;
+            border: 1.5px solid #ffffff;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 0.2s, transform 0.2s;
+            box-shadow: 0 0 12px rgba(255, 159, 28, 0.85);
+        }
+
+        #combo-badge.active {
+            opacity: 1;
+            transform: scale(1);
+            animation: comboPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes comboPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+
+        .hud-tools {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            background: rgba(255, 159, 28, 0.18);
+            border: 2px solid rgba(255, 159, 28, 0.7);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.1s;
+        }
+
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* Battle Arena */
         .arena {
-            height: 400px;
+            flex: 1;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            padding: 0 50px 30px 50px;
-            
-            /* THIS LOADS YOUR CUSTOM STAGE IMAGE */
+            padding: 0 65px 22px 65px;
             background-image: url('stage.jpg');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
-            
             position: relative;
+            overflow: hidden;
         }
 
-        /* Character Styles - Updated for Custom Images */
+        .arena::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(10, 6, 18, 0.32) 0%, rgba(10, 6, 18, 0.08) 55%, rgba(10, 6, 18, 0.45) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Center Match Banner ("Turn Left Power into Right Power") */
+        .match-equation-pill {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            background: rgba(12, 8, 24, 0.86);
+            border: 2px solid rgba(0, 240, 255, 0.65);
+            border-radius: 999px;
+            padding: 7px 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(0, 240, 255, 0.25);
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+        }
+
+        .eq-start { color: #4affb0; }
+        .eq-op {
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.18);
+            border: 1.5px dashed #ffd700;
+            padding: 2px 10px;
+            border-radius: 8px;
+        }
+        .eq-target { color: #ff5c77; }
+
+        /* Characters */
         .character {
             position: relative;
-            z-index: 2;
+            z-index: 5;
             transition: transform 0.1s;
         }
 
         .char-img {
-            height: 250px; /* Adjust this if the hero is too big/small */
+            height: 225px;
             width: auto;
-            filter: drop-shadow(0 15px 10px rgba(0,0,0,0.8));
+            display: block;
+            filter: drop-shadow(0 14px 10px rgba(0, 0, 0, 0.82));
         }
 
         .boss-img {
-            height: 320px; /* Makes the 4-armed monster bigger */
+            height: 275px;
             width: auto;
-            filter: drop-shadow(0 15px 10px rgba(0,0,0,0.8));
+            display: block;
+            filter: drop-shadow(0 14px 10px rgba(0, 0, 0, 0.82));
         }
 
         .power-level {
-            background-color: #fff;
-            color: #000;
-            padding: 10px 20px;
-            font-size: 1.5em;
-            font-weight: bold;
+            background: rgba(12, 8, 24, 0.92);
+            color: #4affb0;
+            padding: 7px 16px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
             border-radius: 10px;
-            border: 4px solid #f1c40f;
+            border: 3px solid #4affb0;
             position: absolute;
-            top: -60px;
+            top: -54px;
             left: 50%;
             transform: translateX(-50%);
             white-space: nowrap;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
-            z-index: 10;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.65), 0 0 14px rgba(74, 255, 176, 0.35);
+            z-index: 12;
         }
 
-        #enemy-power { border-color: #e74c3c; }
+        #enemy-power {
+            color: #ff6b81;
+            border-color: #ff2a55;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.65), 0 0 14px rgba(255, 42, 85, 0.4);
+        }
 
-        /* Combat Animations */
+        /* Combat Animations (Preserved & Polished) */
         @keyframes attackRight {
             0% { transform: translateX(0) scale(1); }
-            50% { transform: translateX(200px) scale(1.1); }
+            50% { transform: translateX(220px) scale(1.1); }
             100% { transform: translateX(0) scale(1); }
         }
+
         @keyframes attackLeft {
             0% { transform: translateX(0) scale(1); }
-            50% { transform: translateX(-200px) scale(1.1); }
+            50% { transform: translateX(-220px) scale(1.1); }
             100% { transform: translateX(0) scale(1); }
         }
+
         @keyframes damageShake {
             0% { transform: translate(1px, 1px) rotate(0deg); filter: brightness(1) sepia(0); }
-            20% { transform: translate(-5px, 0px) rotate(3deg); filter: brightness(0.5) sepia(1) hue-rotate(-50deg) saturate(5); }
-            40% { transform: translate(1px, -1px) rotate(-1deg); }
-            60% { transform: translate(-5px, 1px) rotate(0deg); }
-            80% { transform: translate(5px, 1px) rotate(-3deg); filter: brightness(1) sepia(0); }
-            100% { transform: translate(1px, -2px) rotate(0deg); }
+            20% { transform: translate(-7px, 0px) rotate(3deg); filter: brightness(0.6) sepia(1) hue-rotate(-50deg) saturate(5); }
+            40% { transform: translate(3px, -2px) rotate(-2deg); }
+            60% { transform: translate(-7px, 2px) rotate(0deg); }
+            80% { transform: translate(6px, 1px) rotate(-3deg); filter: brightness(1) sepia(0); }
+            100% { transform: translate(0, 0) rotate(0deg); }
         }
+
         @keyframes floatUp {
-            0% { opacity: 1; transform: translateY(0) scale(1); }
-            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+            0% { opacity: 1; transform: translateY(0) scale(0.85); }
+            30% { opacity: 1; transform: translateY(-35px) scale(1.15); }
+            100% { opacity: 0; transform: translateY(-105px) scale(1.3); }
         }
 
         .combat-text {
             position: absolute;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 2.5em;
-            color: #f1c40f;
-            text-shadow: 4px 4px 0 #000;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            text-shadow: 3px 3px 0 #000, 0 0 16px rgba(0, 0, 0, 0.9);
             pointer-events: none;
-            animation: floatUp 1.5s forwards;
-            z-index: 10;
+            animation: floatUp 1.3s ease-out forwards;
+            z-index: 50;
+            white-space: nowrap;
         }
 
-        /* Controls / Combo Buttons */
+        /* Controls Panel */
         .controls {
-            background-color: #222;
-            padding: 20px;
-            border-top: 4px solid #444;
+            background: rgba(12, 8, 22, 0.95);
+            padding: 12px 20px 14px;
+            border-top: 3px solid rgba(255, 159, 28, 0.55);
+            z-index: 30;
         }
 
-        .instruction {
-            font-size: 1.5em;
-            color: #3498db;
-            margin-bottom: 20px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+        .controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 860px;
+            margin: 0 auto 10px;
+            gap: 12px;
+        }
+
+        #feedback-bar {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(0, 240, 255, 0.35);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #d6ecff;
+            text-align: center;
+        }
+
+        #feedback-bar.fb-correct { color: #4affb0; border-color: #4affb0; background: rgba(74, 255, 176, 0.12); }
+        #feedback-bar.fb-wrong { color: #ff5c77; border-color: #ff2a55; background: rgba(255, 42, 85, 0.14); }
+        #feedback-bar.fb-hint { color: #ffd700; border-color: #ffd700; background: rgba(255, 215, 0, 0.12); }
+
+        .hint-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: 2px solid #00f0ff;
+            background: linear-gradient(180deg, #0b7a75 0%, #064745 100%);
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #042928, 0 0 12px rgba(0, 240, 255, 0.35);
+            transition: transform 0.08s;
+            white-space: nowrap;
+        }
+
+        .hint-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #042928;
         }
 
         .button-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            max-width: 800px;
+            gap: 10px;
+            max-width: 860px;
             margin: 0 auto;
         }
 
         .action-btn {
-            background-color: #2980b9;
-            color: white;
-            font-family: 'Roboto', sans-serif;
-            font-size: 2em;
-            font-weight: bold;
-            padding: 15px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            box-shadow: 0 6px 0 #1c5980;
-            transition: 0.1s;
-            text-shadow: 2px 2px 0px rgba(0,0,0,0.3);
-        }
-
-        .action-btn:active {
-            transform: translateY(6px);
-            box-shadow: none;
-        }
-        
-        .action-btn.multiply { background-color: #27ae60; box-shadow: 0 6px 0 #1e8449; }
-        .action-btn.divide { background-color: #e67e22; box-shadow: 0 6px 0 #d35400; }
-
-        /* End Screen */
-        #end-screen {
-            display: none;
-            padding: 100px 20px;
-        }
-        h1 { font-family: 'Press Start 2P', cursive; color: #f1c40f; font-size: 3em; line-height: 1.5;}
-        
-        #btn-restart {
-            background-color: #e74c3c;
-            color: white;
-            font-size: 2em;
-            padding: 20px 40px;
-            border: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            padding: 13px 10px;
             border-radius: 10px;
+            border: 2.5px solid rgba(255, 255, 255, 0.35);
+            color: #ffffff;
             cursor: pointer;
-            margin-top: 30px;
-            font-family: 'Press Start 2P', cursive;
+            transition: transform 0.08s, box-shadow 0.15s, filter 0.15s;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .action-btn:hover { filter: brightness(1.12); }
+        .action-btn:active { transform: translateY(4px); }
+
+        .action-btn.multiply {
+            background: linear-gradient(180deg, #1ebd60 0%, #12783c 100%);
+            border-color: #4affb0;
+            box-shadow: 0 5px 0 #0b4a25, 0 0 12px rgba(74, 255, 176, 0.25);
+        }
+
+        .action-btn.divide {
+            background: linear-gradient(180deg, #ff8811 0%, #c45100 100%);
+            border-color: #ffd166;
+            box-shadow: 0 5px 0 #7a3200, 0 0 12px rgba(255, 159, 28, 0.25);
+        }
+
+        .action-btn.row-hint-glow {
+            box-shadow: 0 5px 0 #0b4a25, 0 0 24px #ffd700 !important;
+            border-color: #ffffff !important;
+            animation: btnGlow 0.75s ease-in-out 3;
+        }
+
+        @keyframes btnGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        /* Overlays (Start, Win, Lose) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 70;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 22px 26px;
+        }
+
+        #start-screen {
+            background: linear-gradient(180deg, rgba(16, 8, 24, 0.86) 0%, rgba(10, 5, 18, 0.93) 100%);
+            backdrop-filter: blur(4px);
+        }
+
+        .top-corner-nav {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .arcade-back {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #00f0ff;
+            text-decoration: none;
+            background: rgba(0, 240, 255, 0.14);
+            border: 1.5px solid #00f0ff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.1rem, 5vw, 3.4rem);
+            font-weight: 900;
+            margin: 0 0 4px;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #ff2a55, #ffd700, #ff9f1c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 0 #14050e) drop-shadow(0 0 18px rgba(255, 159, 28, 0.55));
+        }
+
+        .creator-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            color: #00f0ff;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+        }
+
+        /* Briefing Card */
+        .briefing-card {
+            max-width: 780px;
+            width: 100%;
+            background: rgba(20, 12, 34, 0.88);
+            border: 2px solid rgba(255, 159, 28, 0.5);
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            text-align: left;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.55);
+        }
+
+        .briefing-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #ffd700;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .briefing-steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            font-size: 14px;
+            line-height: 1.45;
+            color: #e9e4f5;
+        }
+
+        .brief-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 159, 28, 0.28);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .brief-item strong {
+            display: block;
+            color: #ff9f1c;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        /* Belt Trial Selector */
+        .belt-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 790px;
+        }
+
+        .belt-card {
+            background: rgba(18, 12, 32, 0.94);
+            border: 2.5px solid var(--bcolor);
+            border-radius: 14px;
+            padding: 16px 12px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .belt-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 22px var(--bglow);
+        }
+
+        .belt-card:active { transform: scale(0.96); }
+
+        .belt-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 17px;
+            font-weight: 900;
+            color: var(--bcolor);
+            letter-spacing: 1px;
+        }
+
+        .belt-sub {
+            font-size: 13.5px;
+            color: #d6d0e8;
+        }
+
+        .belt-best {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-top: 4px;
+        }
+
+        /* Win & Lose Screens */
+        #win-screen {
+            display: none;
+            background: rgba(12, 6, 20, 0.62);
+            backdrop-filter: blur(3px);
+        }
+
+        #lose-screen {
+            display: none;
+            background: rgba(22, 4, 10, 0.72);
+            backdrop-filter: blur(3px);
+        }
+
+        .result-card {
+            background: rgba(15, 10, 28, 0.94);
+            border: 3px solid #ffd700;
+            border-radius: 18px;
+            padding: 22px 32px;
+            max-width: 630px;
+            width: 92%;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.45), 0 14px 40px rgba(0, 0, 0, 0.8);
+            animation: popIn 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Glowing Dojo Master Seal */
+        .master-seal {
+            width: 78px;
+            height: 78px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffe47a 0%, #ff9f1c 55%, #b84a00 100%);
+            border: 3px solid #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            box-shadow: 0 0 28px rgba(255, 215, 0, 0.9), 0 0 50px rgba(255, 159, 28, 0.65);
+            animation: sealGlow 1.6s ease-in-out infinite;
+        }
+
+        @keyframes sealGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(255, 215, 0, 0.85); }
+            50% { transform: scale(1.08); box-shadow: 0 0 40px rgba(255, 215, 0, 1); }
+        }
+
+        .record-badge {
+            display: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #100818;
+            background: linear-gradient(90deg, #4affb0, #ffd700);
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .win-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 900;
+            margin: 0 0 4px;
+            color: #ffd700;
+            text-shadow: 0 0 18px rgba(255, 215, 0, 0.85), 3px 3px 0 #000;
+            letter-spacing: 2px;
+        }
+
+        .belt-earned-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            color: #4affb0;
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+        }
+
+        .stars-earned {
+            font-size: 36px;
+            letter-spacing: 6px;
+            margin: 4px 0 12px;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.75));
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 12px 0 18px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 159, 28, 0.4);
+            border-radius: 10px;
+            padding: 10px 8px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-family: 'Orbitron', sans-serif;
+            color: #cbbfe6;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .end-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .menu-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            padding: 13px 26px;
+            border-radius: 12px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .menu-btn:hover { filter: brightness(1.12); }
+        .menu-btn:active { transform: scale(0.95); }
+
+        .btn-next-belt {
+            background: linear-gradient(90deg, #ff9f1c, #ffd700);
+            color: #140814;
+            font-weight: 900;
+            box-shadow: 0 0 22px rgba(255, 215, 0, 0.65);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #2b234d 0%, #17122e 100%);
+            border-color: #00f0ff;
+        }
+
+        .lose-card {
+            border-color: #ff2a55;
+            box-shadow: 0 0 38px rgba(255, 42, 85, 0.55), 0 14px 40px rgba(0, 0, 0, 0.85);
+        }
+
+        .lose-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.9rem, 4.5vw, 2.8rem);
+            font-weight: 900;
+            color: #ff3b5c;
+            letter-spacing: 3px;
+            margin: 0 0 10px;
+            text-shadow: 0 0 20px rgba(255, 42, 85, 0.85), 3px 3px 0 #000;
+        }
+
+        .lose-desc {
+            font-size: 17px;
+            color: #f0d8de;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Falling Cherry Blossoms & Gold Sparks */
+        @keyframes petalFall {
+            0% { transform: translateY(-60px) translateX(0) rotate(0deg); opacity: 1; }
+            50% { transform: translateY(50vh) translateX(35px) rotate(180deg); opacity: 0.95; }
+            100% { transform: translateY(110vh) translateX(-25px) rotate(360deg); opacity: 0; }
+        }
+
+        .dojo-particle {
+            position: fixed;
+            top: 0;
+            font-size: 2.3em;
+            z-index: 95;
+            pointer-events: none;
+            filter: drop-shadow(0 3px 8px rgba(255, 215, 0, 0.45));
+            animation: petalFall linear forwards;
+        }
+
+        @media (max-width: 820px) {
+            .briefing-steps, .belt-row { grid-template-columns: 1fr; }
+            .arena { padding: 0 20px 16px; }
+            .char-img { height: 165px; }
+            .boss-img { height: 200px; }
+            .hud { flex-wrap: wrap; justify-content: center; }
+            .health-container { width: 45%; }
+            #game-wrapper { height: auto; min-height: 95vh; overflow-y: auto; }
+            #game-screen { position: relative; min-height: 95vh; }
         }
     </style>
 </head>
 <body>
 
+    <!-- Dojo Audio Files -->
+    <audio id="audio-theme" src="dojo_theme.mp3" loop></audio>
+    <audio id="audio-hit" src="dojo_hit.mp3"></audio>
+    <audio id="audio-miss" src="dojo_miss.mp3"></audio>
+    <audio id="audio-win" src="dojo_win.mp3"></audio>
+
     <div id="game-wrapper">
-        
-        <!-- Game Interface -->
+        <!-- Stage Background for Overlays -->
+        <div id="stage-backdrop"></div>
+
+        <!-- START / BRIEFING SCREEN -->
+        <div id="start-screen" class="overlay">
+            <div class="top-corner-nav">
+                <a href="index.html" class="arcade-back">← MATHSTATION</a>
+                <button class="icon-btn" id="mute-btn-start" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+            </div>
+
+            <h1 class="game-title">THE DIGIT DOJO</h1>
+            <div class="creator-tag">Created by Mr. Mazen</div>
+
+            <div class="briefing-card">
+                <div class="briefing-title">DOJO TRAINING — MASTER THE POWERS OF 10</div>
+                <div class="briefing-steps">
+                    <div class="brief-item">
+                        <strong>1. MATCH THE POWER</strong>
+                        Look at your Hero's number on the left and <b>Sensei Zero's</b> target on the right.
+                    </div>
+                    <div class="brief-item">
+                        <strong>2. STRIKE × OR ÷</strong>
+                        Choose <b>× 10, × 100, × 1,000</b> to grow bigger, or <b>÷ 10, ÷ 100, ÷ 1,000</b> to shrink!
+                    </div>
+                    <div class="brief-item">
+                        <strong>3. BUILD COMBOS</strong>
+                        Chain correct strikes for <b>Combo Bonus Points</b> and defeat Sensei Zero in 8 rounds!
+                    </div>
+                </div>
+            </div>
+
+            <div class="belt-row">
+                <button class="belt-card" style="--bcolor:#f0f4ff; --bglow:rgba(240,244,255,0.4);" onclick="startGame('white')">
+                    <span class="belt-name">🥋 WHITE BELT</span>
+                    <span class="belt-sub">Easy • Tens to Thousands</span>
+                    <span class="belt-best" id="best-white">BEST: 0</span>
+                </button>
+
+                <button class="belt-card" style="--bcolor:#00d2ff; --bglow:rgba(0,210,255,0.45);" onclick="startGame('blue')">
+                    <span class="belt-name">🥋 BLUE BELT</span>
+                    <span class="belt-sub">Medium • Up to Millions</span>
+                    <span class="belt-best" id="best-blue">BEST: 0</span>
+                </button>
+
+                <button class="belt-card" style="--bcolor:#ff9f1c; --bglow:rgba(255,159,28,0.5);" onclick="startGame('black')">
+                    <span class="belt-name">🥋 BLACK BELT</span>
+                    <span class="belt-sub">Hard • Hundred Millions</span>
+                    <span class="belt-best" id="best-black">BEST: 0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GAMEPLAY SCREEN -->
         <div id="game-screen">
             <div class="hud">
                 <div class="health-container">
-                    <div class="name-tag" style="color: #2ecc71; text-align: left;">Player</div>
+                    <div class="name-row">
+                        <span class="name-tag" style="color: #4affb0;">HERO</span>
+                        <span class="hp-pct" id="player-hp-text">100%</span>
+                    </div>
                     <div class="health-bar-bg">
                         <div class="health-bar-fill" id="player-health-fill"></div>
                     </div>
                 </div>
+
+                <div class="hud-center">
+                    <div class="hud-top-stats">
+                        <span class="belt-pill" id="hud-belt">WHITE BELT</span>
+                        <span class="round-pill" id="hud-round">ROUND 1/8</span>
+                    </div>
+                    <div class="score-combo-row">
+                        <div class="score-text">SCORE: <span id="hud-score">0</span></div>
+                        <div id="combo-badge">2x COMBO!</div>
+                    </div>
+                </div>
+
                 <div class="health-container">
-                    <div class="name-tag" style="color: #e74c3c; text-align: right;">Sensei Zero</div>
+                    <div class="name-row">
+                        <span class="hp-pct" id="enemy-hp-text">100%</span>
+                        <span class="name-tag" style="color: #ff5c77;">SENSEI ZERO</span>
+                    </div>
                     <div class="health-bar-bg">
                         <div class="health-bar-fill" id="enemy-health-fill"></div>
                     </div>
                 </div>
+
+                <div class="hud-tools">
+                    <button class="icon-btn" id="mute-btn-hud" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                    <button class="icon-btn" onclick="showStartScreen()" title="Main Menu">🏠</button>
+                </div>
             </div>
 
             <div class="arena" id="arena-box">
-                <div class="character" id="player-char">
-                    <!-- LOADS HERO IMAGE HERE -->
-                    <img src="hero.png" alt="Hero" class="char-img">
-                    <div class="power-level" id="player-power">Loading...</div>
+                <div class="match-equation-pill">
+                    <span class="eq-start" id="eq-start">0</span>
+                    <span class="eq-op" id="eq-op">?</span>
+                    <span>=</span>
+                    <span class="eq-target" id="eq-target">0</span>
                 </div>
+
+                <div class="character" id="player-char">
+                    <img src="hero.png" alt="Hero" class="char-img">
+                    <div class="power-level" id="player-power">0</div>
+                </div>
+
                 <div class="character" id="enemy-char">
-                    <!-- LOADS VILLAIN IMAGE HERE -->
-                    <img src="villain.png" alt="Villain" class="boss-img">
-                    <div class="power-level" id="enemy-power">Loading...</div>
+                    <img src="villain.png" alt="Sensei Zero" class="boss-img">
+                    <div class="power-level" id="enemy-power">0</div>
                 </div>
             </div>
 
             <div class="controls">
-                <div class="instruction">Select the correct combo strike!</div>
+                <div class="controls-header">
+                    <div id="feedback-bar">Pick the combo strike that transforms your Hero's power into Sensei Zero's!</div>
+                    <button class="hint-btn" onclick="showHint()">💡 HINT</button>
+                </div>
+
                 <div class="button-grid">
-                    <button class="action-btn multiply" onclick="checkAttack(10)">× 10</button>
-                    <button class="action-btn multiply" onclick="checkAttack(100)">× 100</button>
-                    <button class="action-btn multiply" onclick="checkAttack(1000)">× 1,000</button>
-                    <button class="action-btn divide" onclick="checkAttack(0.1)">÷ 10</button>
-                    <button class="action-btn divide" onclick="checkAttack(0.01)">÷ 100</button>
-                    <button class="action-btn divide" onclick="checkAttack(0.001)">÷ 1,000</button>
+                    <button class="action-btn multiply" data-row="mul" onclick="checkAttack('x10')">× 10</button>
+                    <button class="action-btn multiply" data-row="mul" onclick="checkAttack('x100')">× 100</button>
+                    <button class="action-btn multiply" data-row="mul" onclick="checkAttack('x1000')">× 1,000</button>
+                    <button class="action-btn divide" data-row="div" onclick="checkAttack('d10')">÷ 10</button>
+                    <button class="action-btn divide" data-row="div" onclick="checkAttack('d100')">÷ 100</button>
+                    <button class="action-btn divide" data-row="div" onclick="checkAttack('d1000')">÷ 1,000</button>
                 </div>
             </div>
         </div>
 
-        <!-- End Screen -->
-        <div id="end-screen">
-            <h1 id="end-title">K.O!</h1>
-            <p style="font-size: 1.5em; margin-bottom: 40px;" id="end-message">You defeated the monster!</p>
-            <button id="btn-restart" onclick="restartGame()">PLAY AGAIN</button>
+        <!-- WINNING SCREEN (BELT EARNED!) -->
+        <div id="win-screen" class="overlay">
+            <div class="result-card">
+                <div class="master-seal">🥋</div>
+                <div class="record-badge" id="record-badge">★ NEW DOJO HIGH SCORE! ★</div>
+                <h2 class="win-title">BELT EARNED!</h2>
+                <div class="belt-earned-sub" id="win-belt-label">WHITE BELT MASTERED!</div>
+                <div class="stars-earned" id="stars-earned">⭐⭐⭐</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">FINAL SCORE</div>
+                        <div class="stat-val" id="win-score" style="color:#ffd700;">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">BEST SCORE</div>
+                        <div class="stat-val" id="win-best" style="color:#4affb0;">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">MAX COMBO</div>
+                        <div class="stat-val" id="win-combo" style="color:#00f0ff;">0x</div>
+                    </div>
+                </div>
+
+                <div class="end-actions">
+                    <button class="menu-btn btn-next-belt" id="btn-next-belt" onclick="startNextBelt()">NEXT BELT TRIAL ▶</button>
+                    <button class="menu-btn btn-secondary" onclick="showStartScreen()">MAIN MENU</button>
+                </div>
+            </div>
         </div>
 
+        <!-- DEFEATED SCREEN -->
+        <div id="lose-screen" class="overlay">
+            <div class="result-card lose-card">
+                <h2 class="lose-title">DEFEATED!</h2>
+                <p class="lose-desc">
+                    Sensei Zero overwhelmed your Hero this time.<br>
+                    Count the zeros carefully, use <b>HINT</b> when needed, and train again!
+                </p>
+                <div class="end-actions">
+                    <button class="menu-btn" style="background:linear-gradient(90deg,#ff2a55,#ff7b00);" onclick="startGame(currentBelt)">REMATCH ↺</button>
+                    <button class="menu-btn btn-secondary" onclick="showStartScreen()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
-        const battles = [
-            { start: 5432719, target: 54327190, action: 10 },
-            { start: 327500, target: 3275, action: 0.01 },
-            { start: 948374, target: 94837400, action: 100 },
-            { start: 7657400, target: 765740, action: 0.1 },
-            { start: 4000000, target: 40000000, action: 10 },
-            { start: 6000000, target: 60000, action: 0.01 },
-            { start: 8000, target: 8000000, action: 1000 },
-            { start: 2000000, target: 2000, action: 0.001 }
-        ];
+        const ROUNDS_PER_TRIAL = 8;
+        const OVERALL_HIGH_KEY = 'digitDojoHighScore';
+        const BELT_KEYS = {
+            white: 'digitDojoBestWhite',
+            blue: 'digitDojoBestBlue',
+            black: 'digitDojoBestBlack'
+        };
+        const BELT_LABELS = {
+            white: 'WHITE BELT',
+            blue: 'BLUE BELT',
+            black: 'BLACK BELT'
+        };
 
+        // Action metadata for equations & smart hints
+        const ACTION_INFO = {
+            x10:   { label: '× 10',    op: 'mul', zeros: 1 },
+            x100:  { label: '× 100',   op: 'mul', zeros: 2 },
+            x1000: { label: '× 1,000', op: 'mul', zeros: 3 },
+            d10:   { label: '÷ 10',    op: 'div', zeros: 1 },
+            d100:  { label: '÷ 100',   op: 'div', zeros: 2 },
+            d1000: { label: '÷ 1,000', op: 'div', zeros: 3 }
+        };
+
+        // 3 Belt Pools (10 battles each; 8 shuffled per trial)
+        const battlePools = {
+            white: [
+                { start: 45,    target: 450,    action: 'x10' },
+                { start: 320,   target: 32,     action: 'd10' },
+                { start: 72,    target: 7200,   action: 'x100' },
+                { start: 8500,  target: 85,     action: 'd100' },
+                { start: 19,    target: 19000,  action: 'x1000' },
+                { start: 64000, target: 64,     action: 'd1000' },
+                { start: 560,   target: 5600,   action: 'x10' },
+                { start: 9000,  target: 900,    action: 'd10' },
+                { start: 125,   target: 12500,  action: 'x100' },
+                { start: 40000, target: 400,    action: 'd100' }
+            ],
+            blue: [
+                { start: 5432719, target: 54327190, action: 'x10' },
+                { start: 327500,  target: 3275,     action: 'd100' },
+                { start: 948374,  target: 94837400, action: 'x100' },
+                { start: 7657400, target: 765740,   action: 'd10' },
+                { start: 4000000, target: 40000000, action: 'x10' },
+                { start: 6000000, target: 60000,    action: 'd100' },
+                { start: 8000,    target: 8000000,  action: 'x1000' },
+                { start: 2000000, target: 2000,     action: 'd1000' },
+                { start: 415000,  target: 4150,     action: 'd100' },
+                { start: 62900,   target: 62900000, action: 'x1000' }
+            ],
+            black: [
+                { start: 4050000,   target: 40500,     action: 'd100' },
+                { start: 308000,    target: 308000000, action: 'x1000' },
+                { start: 90400000,  target: 90400,     action: 'd1000' },
+                { start: 7009000,   target: 70090000,  action: 'x10' },
+                { start: 50060000,  target: 5006000,   action: 'd10' },
+                { start: 2050400,   target: 205040000, action: 'x100' },
+                { start: 800000000, target: 800000,    action: 'd1000' },
+                { start: 600500,    target: 60050000,  action: 'x100' },
+                { start: 102000000, target: 1020000,   action: 'd100' },
+                { start: 905000,    target: 905000000, action: 'x1000' }
+            ]
+        };
+
+        let activeBattles = [];
+        let currentBelt = 'white';
         let currentRound = 0;
         let playerHealth = 100;
         let enemyHealth = 100;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let hintStage = 0;
         let isAnimating = false;
+        let isMuted = false;
+        let sessionId = 0;
+        let particleTimeouts = [];
 
         const playerChar = document.getElementById('player-char');
         const enemyChar = document.getElementById('enemy-char');
         const arenaBox = document.getElementById('arena-box');
 
+        document.addEventListener('DOMContentLoaded', () => {
+            setupAudioVolumes();
+            refreshBestScoresUI();
+        });
+
+        function setupAudioVolumes() {
+            const vols = {
+                'audio-theme': 0.25,
+                'audio-hit': 0.6,
+                'audio-miss': 0.5,
+                'audio-win': 0.65
+            };
+            Object.entries(vols).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (el) el.volume = v;
+            });
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            ['audio-theme', 'audio-hit', 'audio-miss', 'audio-win'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.muted = isMuted;
+            });
+            const icon = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-btn-start').innerText = icon;
+            document.getElementById('mute-btn-hud').innerText = icon;
+        }
+
+        function playAudio(id) {
+            if (isMuted) return;
+            const audio = document.getElementById(id);
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(() => {});
+            }
+        }
+
+        function stopAudio(id) {
+            const audio = document.getElementById(id);
+            if (audio) {
+                audio.pause();
+                audio.currentTime = 0;
+            }
+        }
+
         function formatNumber(num) {
             return num.toLocaleString('en-US');
         }
 
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function refreshBestScoresUI() {
+            ['white', 'blue', 'black'].forEach(belt => {
+                const best = parseInt(localStorage.getItem(BELT_KEYS[belt]), 10) || 0;
+                const el = document.getElementById('best-' + belt);
+                if (el) el.innerText = `BEST: ${formatNumber(best)}`;
+            });
+        }
+
+        function clearParticles() {
+            particleTimeouts.forEach(t => clearTimeout(t));
+            particleTimeouts = [];
+            document.querySelectorAll('.dojo-particle').forEach(el => el.remove());
+        }
+
+        function clearRowHighlights() {
+            document.querySelectorAll('.action-btn.row-hint-glow').forEach(btn => {
+                btn.classList.remove('row-hint-glow');
+            });
+        }
+
+        function showStartScreen() {
+            sessionId++;
+            isAnimating = false;
+            clearParticles();
+            clearRowHighlights();
+            stopAudio('audio-theme');
+            stopAudio('audio-win');
+
+            document.getElementById('game-wrapper').classList.remove('defeated-filter');
+            document.getElementById('start-screen').style.display = 'flex';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+
+            refreshBestScoresUI();
+        }
+
+        function startGame(belt) {
+            sessionId++;
+            currentBelt = belt;
+            activeBattles = shuffleArray(battlePools[belt]).slice(0, ROUNDS_PER_TRIAL);
+            currentRound = 0;
+            playerHealth = 100;
+            enemyHealth = 100;
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            hintStage = 0;
+            isAnimating = false;
+
+            clearParticles();
+            clearRowHighlights();
+            stopAudio('audio-win');
+
+            document.getElementById('game-wrapper').classList.remove('defeated-filter');
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+
+            document.getElementById('hud-belt').innerText = BELT_LABELS[belt];
+
+            const theme = document.getElementById('audio-theme');
+            if (theme && !isMuted) {
+                theme.currentTime = 0;
+                theme.play().catch(() => {});
+            }
+
+            updateHUD();
+            loadRound();
+        }
+
+        function startNextBelt() {
+            if (currentBelt === 'white') startGame('blue');
+            else if (currentBelt === 'blue') startGame('black');
+            else startGame('black');
+        }
+
+        function updateHUD() {
+            const pHP = Math.max(0, Math.round(playerHealth));
+            const eHP = Math.max(0, Math.round(enemyHealth));
+
+            document.getElementById('player-health-fill').style.width = pHP + '%';
+            document.getElementById('enemy-health-fill').style.width = eHP + '%';
+            document.getElementById('player-hp-text').innerText = pHP + '%';
+            document.getElementById('enemy-hp-text').innerText = eHP + '%';
+
+            document.getElementById('hud-round').innerText = `ROUND ${Math.min(currentRound + 1, ROUNDS_PER_TRIAL)}/${ROUNDS_PER_TRIAL}`;
+            document.getElementById('hud-score').innerText = formatNumber(score);
+
+            const comboBadge = document.getElementById('combo-badge');
+            if (combo >= 2) {
+                comboBadge.innerText = `${combo}x COMBO!`;
+                comboBadge.classList.add('active');
+            } else {
+                comboBadge.classList.remove('active');
+            }
+        }
+
+        function setFeedback(text, styleClass) {
+            const fb = document.getElementById('feedback-bar');
+            fb.className = styleClass || '';
+            fb.innerText = text;
+        }
+
         function loadRound() {
-            let battle = battles[currentRound];
-            document.getElementById('player-power').innerText = formatNumber(battle.start);
-            document.getElementById('enemy-power').innerText = formatNumber(battle.target);
+            const battle = activeBattles[currentRound];
+            const startStr = formatNumber(battle.start);
+            const targetStr = formatNumber(battle.target);
+
+            document.getElementById('player-power').innerText = startStr;
+            document.getElementById('enemy-power').innerText = targetStr;
+            document.getElementById('eq-start').innerText = startStr;
+            document.getElementById('eq-op').innerText = '?';
+            document.getElementById('eq-target').innerText = targetStr;
+
+            hintStage = 0;
+            clearRowHighlights();
+            setFeedback('Choose the × or ÷ strike to match Sensei Zero\'s power!', '');
+            updateHUD();
             isAnimating = false;
         }
 
-        function spawnCombatText(text, isPlayerHit) {
-            let damageText = document.createElement('div');
-            damageText.className = 'combat-text';
-            damageText.innerText = text;
-            
-            if (isPlayerHit) {
-                damageText.style.left = '20%';
-                damageText.style.top = '150px';
-                damageText.style.color = '#e74c3c';
+        function showHint() {
+            if (isAnimating || currentRound >= activeBattles.length) return;
+
+            const battle = activeBattles[currentRound];
+            const info = ACTION_INFO[battle.action];
+            hintStage++;
+
+            clearRowHighlights();
+            document.querySelectorAll(`.action-btn[data-row="${info.op}"]`).forEach(btn => {
+                void btn.offsetWidth;
+                btn.classList.add('row-hint-glow');
+            });
+
+            if (hintStage === 1) {
+                if (info.op === 'mul') {
+                    setFeedback('💡 Hint: The number got BIGGER → Multiply (×)! Count the zeros added at the end.', 'fb-hint');
+                } else {
+                    setFeedback('💡 Hint: The number got SMALLER → Divide (÷)! Count the zeros removed from the end.', 'fb-hint');
+                }
             } else {
-                damageText.style.right = '20%';
-                damageText.style.top = '150px';
-                damageText.style.color = '#2ecc71';
+                const zWord = info.zeros === 1 ? '1 zero' : `${info.zeros} zeros`;
+                const factor = info.zeros === 1 ? '10' : (info.zeros === 2 ? '100' : '1,000');
+                const dir = info.op === 'mul' ? 'added → Multiply' : 'removed → Divide';
+                setFeedback(`💡 Master Hint: ${zWord} ${dir} by ${factor}!`, 'fb-hint');
             }
-            
-            arenaBox.appendChild(damageText);
-            setTimeout(() => damageText.remove(), 1500);
         }
 
-        function updateHealthBars() {
-            document.getElementById('player-health-fill').style.width = playerHealth + '%';
-            document.getElementById('enemy-health-fill').style.width = enemyHealth + '%';
-        }
+        function spawnCombatText(text, isPlayerHit, customColor) {
+            const el = document.createElement('div');
+            el.className = 'combat-text';
+            el.innerText = text;
 
-        function checkAttack(multiplier) {
-            if (isAnimating) return;
-            isAnimating = true;
-
-            let battle = battles[currentRound];
-            
-            if (multiplier === battle.action) {
-                playerChar.style.animation = "attackRight 0.5s ease";
-                
-                setTimeout(() => {
-                    enemyChar.style.animation = "damageShake 0.5s ease";
-                    spawnCombatText("CRITICAL HIT!", false);
-                    
-                    enemyHealth -= (100 / battles.length);
-                    if(enemyHealth < 0) enemyHealth = 0;
-                    updateHealthBars();
-                }, 250);
-
+            if (isPlayerHit) {
+                el.style.left = '14%';
+                el.style.top = '125px';
+                el.style.color = customColor || '#ff3b5c';
             } else {
-                enemyChar.style.animation = "attackLeft 0.5s ease";
-                
+                el.style.right = '14%';
+                el.style.top = '125px';
+                el.style.color = customColor || '#4affb0';
+            }
+
+            arenaBox.appendChild(el);
+            setTimeout(() => el.remove(), 1300);
+        }
+
+        function checkAttack(actionKey) {
+            if (isAnimating || currentRound >= activeBattles.length) return;
+            isAnimating = true;
+            clearRowHighlights();
+
+            const mySession = sessionId;
+            const battle = activeBattles[currentRound];
+            const isCorrect = (actionKey === battle.action);
+
+            if (isCorrect) {
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+
+                const gained = 100 * combo;
+                score += gained;
+
+                document.getElementById('eq-op').innerText = ACTION_INFO[actionKey].label;
+                setFeedback(`⚡ HIT! +${formatNumber(gained)} pts ${combo >= 2 ? `(${combo}x COMBO!)` : ''}`, 'fb-correct');
+
+                playAudio('audio-hit');
+                playerChar.style.animation = 'attackRight 0.5s ease';
+
                 setTimeout(() => {
-                    playerChar.style.animation = "damageShake 0.5s ease";
-                    spawnCombatText("WRONG COMBO!", true);
-                    
-                    playerHealth -= 20; 
-                    if(playerHealth < 0) playerHealth = 0;
-                    updateHealthBars();
-                }, 250);
+                    if (mySession !== sessionId) return;
+                    enemyChar.style.animation = 'damageShake 0.5s ease';
+                    const callout = combo >= 3 ? `${combo}x COMBO!` : 'CRITICAL HIT!';
+                    spawnCombatText(callout, false, combo >= 3 ? '#ffd700' : '#4affb0');
+
+                    enemyHealth -= (100 / ROUNDS_PER_TRIAL);
+                    if (enemyHealth < 1) enemyHealth = 0;
+                    updateHUD();
+                }, 230);
+            } else {
+                combo = 0;
+                setFeedback('❌ Sensei Zero blocked your strike! Combo reset — try again or tap HINT!', 'fb-wrong');
+
+                playAudio('audio-miss');
+                enemyChar.style.animation = 'attackLeft 0.5s ease';
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    playerChar.style.animation = 'damageShake 0.5s ease';
+                    spawnCombatText('WRONG COMBO!', true, '#ff3b5c');
+
+                    playerHealth -= 20;
+                    if (playerHealth < 0) playerHealth = 0;
+                    updateHUD();
+                }, 230);
             }
 
             setTimeout(() => {
-                playerChar.style.animation = "";
-                enemyChar.style.animation = "";
-                
+                if (mySession !== sessionId) return;
+                playerChar.style.animation = '';
+                enemyChar.style.animation = '';
+
                 if (playerHealth <= 0) {
                     endGame(false);
-                } else if (multiplier === battle.action) {
+                } else if (isCorrect) {
                     currentRound++;
-                    if (currentRound < battles.length) {
+                    if (currentRound < activeBattles.length) {
                         loadRound();
                     } else {
                         endGame(true);
                     }
                 } else {
-                    isAnimating = false; 
+                    isAnimating = false;
                 }
-            }, 1000);
+            }, 950);
         }
 
         function endGame(playerWon) {
+            stopAudio('audio-theme');
             document.getElementById('game-screen').style.display = 'none';
-            document.getElementById('end-screen').style.display = 'block';
-            
+
             if (playerWon) {
-                document.getElementById('end-title').innerText = "VICTORY!";
-                document.getElementById('end-title').style.color = "#2ecc71";
-                document.getElementById('end-message').innerText = "You have mastered the powers of 10!";
+                playAudio('audio-win');
+
+                // Save per-belt best and overall MathStation high score
+                const beltKey = BELT_KEYS[currentBelt];
+                const prevBeltBest = parseInt(localStorage.getItem(beltKey), 10) || 0;
+                let isNewRecord = false;
+                let beltBest = prevBeltBest;
+
+                if (score > prevBeltBest) {
+                    localStorage.setItem(beltKey, score);
+                    beltBest = score;
+                    isNewRecord = true;
+                }
+
+                const prevOverall = parseInt(localStorage.getItem(OVERALL_HIGH_KEY), 10) || 0;
+                if (score > prevOverall) {
+                    localStorage.setItem(OVERALL_HIGH_KEY, score);
+                }
+
+                // 3-Star Rating based on Hero HP remaining
+                let stars = 1;
+                if (playerHealth >= 100) stars = 3;
+                else if (playerHealth >= 60) stars = 2;
+
+                document.getElementById('win-belt-label').innerText = `${BELT_LABELS[currentBelt]} MASTERED!`;
+                document.getElementById('stars-earned').innerText = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+                document.getElementById('win-score').innerText = formatNumber(score);
+                document.getElementById('win-best').innerText = formatNumber(beltBest);
+                document.getElementById('win-combo').innerText = `${maxCombo}x`;
+                document.getElementById('record-badge').style.display = isNewRecord ? 'inline-block' : 'none';
+
+                const nextBtn = document.getElementById('btn-next-belt');
+                if (currentBelt === 'white') nextBtn.innerText = 'NEXT: BLUE BELT ▶';
+                else if (currentBelt === 'blue') nextBtn.innerText = 'NEXT: BLACK BELT ▶';
+                else nextBtn.innerText = 'NEW BLACK BELT TRIAL ▶';
+
+                document.getElementById('win-screen').style.display = 'flex';
+                triggerDojoCelebration();
             } else {
-                document.getElementById('end-title').innerText = "GAME OVER";
-                document.getElementById('end-title').style.color = "#e74c3c";
-                document.getElementById('end-message').innerText = "The monster defeated you. Train harder!";
+                document.getElementById('game-wrapper').classList.add('defeated-filter');
+                document.getElementById('lose-screen').style.display = 'flex';
             }
         }
 
-        function restartGame() {
-            currentRound = 0;
-            playerHealth = 100;
-            enemyHealth = 100;
-            updateHealthBars();
-            
-            document.getElementById('game-screen').style.display = 'block';
-            document.getElementById('end-screen').style.display = 'none';
-            loadRound();
-        }
+        function triggerDojoCelebration() {
+            clearParticles();
+            const symbols = ['🌸', '🌸', '✨', '🥋', '✨'];
+            for (let i = 0; i < 60; i++) {
+                const p = document.createElement('div');
+                p.className = 'dojo-particle';
+                p.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+                p.style.left = (Math.random() * 96) + 'vw';
 
-        window.onload = loadRound;
+                const duration = Math.random() * 2.8 + 2.4;
+                const delay = Math.random() * 2.2;
+                p.style.animationDuration = duration + 's';
+                p.style.animationDelay = delay + 's';
+
+                document.body.appendChild(p);
+                const tid = setTimeout(() => p.remove(), (duration + delay) * 1000);
+                particleTimeouts.push(tid);
+            }
+        }
     </script>
 </body>
 </html>
