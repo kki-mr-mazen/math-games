@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1060">
+    <title>Cosmic Calculator 2: Decimal Warp | MathStation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            overflow: auto;
+        }
+
+        body {
+            margin: 0;
+            padding: 16px 16px 48px 16px;
+            background: radial-gradient(circle at top, #1c0836 0%, #05020c 100%);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            width: 100%;
+            min-width: fit-content;
+            min-height: 100vh;
+            overflow: auto;
+        }
+
+        #game-wrapper {
+            width: 1020px;
+            height: 700px;
+            max-width: none;
+            max-height: none;
+            margin: auto;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid #c77dff;
+            border-radius: 16px;
+            box-shadow: 0 0 36px rgba(199, 125, 255, 0.4), 0 0 65px rgba(0, 240, 255, 0.22);
+            background-color: #090418;
+            background-image: url('space_nebula_bg.jpg'), url('space_nebula_bg.png'), url('space_bg.jpg');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Deep-Space Nebula Vignette */
+        #space-vignette {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(6, 2, 18, 0.42) 0%, rgba(6, 2, 18, 0.1) 55%, rgba(6, 2, 18, 0.56) 100%);
+            pointer-events: none;
+            z-index: 1;
+            transition: background 0.5s ease;
+        }
+
+        #game-wrapper.shields-down-filter #space-vignette {
+            background: rgba(34, 4, 14, 0.8);
+        }
+
+        /* Cockpit Red Shield-Hit Flash */
+        #damage-flash {
+            position: absolute;
+            inset: 0;
+            z-index: 55;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(circle, transparent 35%, rgba(255, 30, 75, 0.78) 100%);
+            box-shadow: inset 0 0 80px rgba(255, 30, 75, 0.9);
+        }
+
+        .flash-hit {
+            animation: cockpitFlash 0.55s ease-out;
+        }
+
+        @keyframes cockpitFlash {
+            0% { opacity: 0; }
+            25% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .shake-error {
+            animation: shake 0.42s ease;
+        }
+
+        /* Gameplay Container */
+        #game-screen {
+            position: relative;
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Top Sci-Fi HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: rgba(9, 4, 24, 0.9);
+            border-bottom: 3px solid rgba(199, 125, 255, 0.55);
+            backdrop-filter: blur(5px);
+            z-index: 30;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sector-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+            white-space: nowrap;
+        }
+
+        .wave-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(0, 240, 255, 0.5);
+            border-radius: 8px;
+            padding: 4px 12px;
+        }
+
+        .wave-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13.5px;
+            font-weight: 900;
+            color: #00f0ff;
+            letter-spacing: 1px;
+        }
+
+        .wave-pips {
+            display: flex;
+            gap: 5px;
+            font-size: 16px;
+        }
+
+        .wave-pip {
+            opacity: 0.25;
+            filter: grayscale(100%);
+            transition: transform 0.25s, opacity 0.25s, filter 0.25s;
+        }
+
+        .wave-pip.cleared {
+            opacity: 1;
+            filter: none;
+            transform: scale(1.15);
+        }
+
+        .timer-box {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            color: #4affb0;
+            background: rgba(74, 255, 176, 0.1);
+            border: 1.5px solid rgba(74, 255, 176, 0.45);
+            padding: 5px 11px;
+            border-radius: 8px;
+            min-width: 92px;
+            text-align: center;
+            text-shadow: 0 0 8px rgba(74, 255, 176, 0.55);
+        }
+
+        .shields-box {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1.5px solid rgba(0, 240, 255, 0.3);
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 20px;
+        }
+
+        .shield-pip {
+            display: inline-block;
+            transition: opacity 0.25s, transform 0.25s, filter 0.25s;
+            filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.7));
+        }
+
+        .shield-pip.lost {
+            opacity: 0.2;
+            filter: grayscale(100%);
+            transform: scale(0.82);
+        }
+
+        .icon-btn {
+            background: rgba(199, 125, 255, 0.18);
+            border: 2px solid rgba(199, 125, 255, 0.7);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.1s;
+        }
+
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* Space Arena */
+        .arena {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Algorithm Phase Tracker */
+        .phase-tracker {
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(9, 4, 24, 0.9);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            padding: 4px 12px;
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+        }
+
+        .phase-step {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            color: rgba(255, 255, 255, 0.36);
+            transition: all 0.22s ease;
+        }
+
+        .phase-arrow {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.28);
+        }
+
+        .phase-step.active-cyan {
+            color: #06141a;
+            background: #00f0ff;
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.9);
+        }
+
+        .phase-step.active-magenta {
+            color: #1c051a;
+            background: #ff9ff3;
+            box-shadow: 0 0 12px rgba(255, 159, 243, 0.9);
+        }
+
+        .phase-step.active-gold {
+            color: #1c1302;
+            background: #ffd700;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
+        }
+
+        .phase-step.active-warp {
+            color: #051c12;
+            background: #4affb0;
+            box-shadow: 0 0 14px rgba(74, 255, 176, 0.95);
+        }
+
+        /* Central Standard Algorithm Board */
+        #math-problem-container {
+            position: absolute;
+            top: 38px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(8, 4, 22, 0.92);
+            padding: 8px 22px 10px;
+            border-radius: 14px;
+            border: 3px solid #00f0ff;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.75), 0 0 22px rgba(0, 240, 255, 0.3);
+            z-index: 12;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 900;
+            line-height: 1.2;
+            backdrop-filter: blur(5px);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .math-row {
+            white-space: nowrap;
+            display: flex;
+        }
+
+        .math-span {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 29px;
+            position: relative;
+            border-radius: 5px;
+            transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+        }
+
+        .carry-row .math-span {
+            height: 18px;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        #row-carry1 { color: #00f0ff; }
+        #row-carry2 { color: #ff9ff3; }
+        #row-addcarry { color: #ffd700; display: none; }
+        .carry-dimmed { opacity: 0.25; }
+
+        .cyan-text { color: #00f0ff; }
+        .magenta-text { color: #ff9ff3; }
+        .gold-text { color: #ffd700; }
+
+        #row-num2 {
+            color: #ffffff;
+            border-bottom: 3px solid #ffffff;
+            padding-bottom: 2px;
+            margin-bottom: 2px;
+        }
+
+        #row-sum {
+            border-top: 3px solid #ffffff;
+            padding-top: 2px;
+            margin-top: 2px;
+        }
+
+        /* Overlaid Decimal Points on Top Factors (Preserves Exact Vertical Alignment) */
+        .factor-dot {
+            position: absolute;
+            right: -5px;
+            bottom: -1px;
+            font-size: 26px;
+            line-height: 1;
+            color: rgba(255, 255, 255, 0.45);
+            pointer-events: none;
+            transition: color 0.25s, text-shadow 0.25s, transform 0.25s;
+        }
+
+        .factor-dot.dot-warp-lit {
+            color: #4affb0;
+            text-shadow: 0 0 12px #4affb0, 0 0 22px #00f0ff;
+            transform: scale(1.2);
+        }
+
+        .dec-count-highlight {
+            color: #4affb0 !important;
+            background: rgba(74, 255, 176, 0.18);
+            box-shadow: inset 0 0 0 1.5px rgba(74, 255, 176, 0.75), 0 0 10px rgba(74, 255, 176, 0.4);
+        }
+
+        /* Active Column Spotlight During Step-by-Step Addition */
+        .add-col-active {
+            background: rgba(255, 215, 0, 0.22);
+            box-shadow: inset 0 0 0 1.5px #ffd700, 0 0 10px rgba(255, 215, 0, 0.55);
+        }
+
+        /* Phase 2 Warp Decimal Answer Display */
+        .warp-answer-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 2px;
+            padding: 2px 6px;
+            border-radius: 8px;
+            background: rgba(74, 255, 176, 0.1);
+            box-shadow: inset 0 0 0 2px #4affb0, 0 0 16px rgba(74, 255, 176, 0.4);
+        }
+
+        .warp-digit {
+            display: inline-block;
+            min-width: 24px;
+            text-align: center;
+            color: #ffd700;
+        }
+
+        .warp-digit.lead-zero {
+            color: #4affb0;
+            text-shadow: 0 0 10px rgba(74, 255, 176, 0.85);
+        }
+
+        .warp-dot {
+            display: inline-block;
+            width: 14px;
+            text-align: center;
+            color: #4affb0;
+            font-size: 30px;
+            line-height: 0.8;
+            text-shadow: 0 0 14px #4affb0, 0 0 24px #00f0ff;
+            animation: warpDotPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes warpDotPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.28); }
+        }
+
+        /* Escalating Alien Ship Enemy (Grows Each Wave, Explodes on Wave 3) */
+        #target-ship {
+            position: absolute;
+            top: 40px;
+            left: 84%;
+            transform: translateX(-50%);
+            width: 88px;
+            height: 88px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+            transition: left 0.75s cubic-bezier(0.25, 0.8, 0.25, 1), width 0.65s ease, height 0.65s ease, opacity 0.25s ease, filter 0.2s ease;
+        }
+
+        #target-ship img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            animation: alienHover 2.2s ease-in-out infinite;
+            filter: drop-shadow(0 10px 16px rgba(199, 125, 255, 0.55));
+        }
+
+        .ufo-fallback {
+            font-size: 64px;
+            animation: alienHover 2.2s ease-in-out infinite;
+            filter: drop-shadow(0 0 16px rgba(199, 125, 255, 0.8));
+        }
+
+        @keyframes alienHover {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-9px) rotate(2deg); }
+        }
+
+        #target-ship.ship-wave-1 { width: 88px;  height: 88px;  top: 56px; }
+        #target-ship.ship-wave-2 { width: 134px; height: 134px; top: 38px; filter: drop-shadow(0 0 18px rgba(255, 80, 180, 0.55)); }
+        #target-ship.ship-wave-3 { width: 182px; height: 182px; top: 18px; filter: drop-shadow(0 0 26px rgba(255, 42, 85, 0.8)); }
+
+        #target-ship.hit-flash {
+            filter: brightness(260%) drop-shadow(0 0 26px #4affb0) !important;
+        }
+
+        #target-ship.warp-retreat {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.25) rotate(25deg);
+            filter: brightness(300%) hue-rotate(90deg);
+        }
+
+        #target-ship.exploded {
+            opacity: 0;
+            transform: translateX(-50%) scale(1.75) rotate(35deg);
+            filter: brightness(350%) drop-shadow(0 0 36px #ffd700);
+        }
+
+        #explosion-burst {
+            position: absolute;
+            top: 32px;
+            left: 84%;
+            transform: translateX(-50%) scale(0.3);
+            font-size: 112px;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            filter: drop-shadow(0 0 30px rgba(255, 180, 0, 0.95));
+            transition: transform 0.38s ease-out, opacity 0.38s ease-out;
+        }
+
+        #explosion-burst.boom {
+            opacity: 1;
+            transform: translateX(-50%) scale(1.3);
+        }
+
+        /* Player Spaceship & Laser Beams */
+        #spaceship {
+            position: absolute;
+            bottom: 6px;
+            left: 50%;
+            width: 152px;
+            max-height: 132px;
+            height: auto;
+            object-fit: contain;
+            z-index: 7;
+            filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.9));
+            transition: transform 0.75s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        #laser-beam {
+            position: absolute;
+            bottom: 84px;
+            left: 50%;
+            width: 8px;
+            height: 0;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #ffffff, #4affb0, #00f0ff);
+            box-shadow: 0 0 14px #4affb0, 0 0 28px #00f0ff;
+            z-index: 6;
+            transform-origin: bottom center;
+            transition: height 0.11s ease, width 0.1s ease, transform 0.75s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        #laser-beam.super-laser {
+            width: 24px;
+            background: linear-gradient(180deg, #ffffff, #ffd700, #4affb0, #c77dff);
+            box-shadow: 0 0 24px #4affb0, 0 0 46px #ffd700, 0 0 70px #c77dff;
+        }
+
+        /* Floating Wave Callout */
+        #arena-callout {
+            position: absolute;
+            top: 58%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.6);
+            z-index: 40;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        #arena-callout.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .wave-clear-banner {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            color: #4affb0;
+            background: rgba(10, 5, 26, 0.92);
+            border: 3px solid #4affb0;
+            border-radius: 16px;
+            padding: 12px 26px;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 18px rgba(74, 255, 176, 0.85), 3px 3px 0 #000;
+            white-space: nowrap;
+        }
+
+        /* Smartboard Controls Bar */
+        .controls {
+            background: rgba(9, 4, 24, 0.94);
+            backdrop-filter: blur(6px);
+            padding: 10px 20px 12px;
+            border-top: 3px solid rgba(199, 125, 255, 0.55);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+            z-index: 25;
+            min-height: 190px;
+        }
+
+        .left-controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .prompt-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid #00f0ff;
+            border-radius: 10px;
+            padding: 9px 14px;
+            min-height: 54px;
+            display: flex;
+            align-items: center;
+            font-size: 16.5px;
+            font-weight: 700;
+            text-align: left;
+            line-height: 1.35;
+            color: #00f0ff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+            transition: border-color 0.25s, color 0.25s;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        #player-input {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            padding: 8px 12px;
+            width: 165px;
+            height: 52px;
+            text-align: center;
+            border-radius: 10px;
+            border: 3px solid #00f0ff;
+            background: rgba(255, 255, 255, 0.94);
+            color: #09061a;
+            pointer-events: none;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .action-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            height: 52px;
+            padding: 0 22px;
+            border-radius: 10px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.08s, filter 0.15s;
+            white-space: nowrap;
+        }
+
+        .action-btn:hover { filter: brightness(1.12); }
+        .action-btn:active { transform: translateY(3px); }
+
+        .btn-hint {
+            background: linear-gradient(180deg, #0b7a75 0%, #064745 100%);
+            border-color: #00f0ff;
+            box-shadow: 0 4px 0 #042928, 0 0 12px rgba(0, 240, 255, 0.35);
+        }
+
+        .btn-fire {
+            flex: 1;
+            background: linear-gradient(90deg, #ff2a85, #ff7b00);
+            color: #ffffff;
+            box-shadow: 0 4px 0 #8a0f3b, 0 0 18px rgba(255, 42, 133, 0.6);
+            font-size: 17px;
+        }
+
+        .btn-super-fire {
+            flex: 1;
+            background: linear-gradient(90deg, #00c853, #4affb0, #00f0ff);
+            color: #051c12;
+            box-shadow: 0 4px 0 #07592d, 0 0 22px rgba(74, 255, 176, 0.75);
+            font-size: 16.5px;
+        }
+
+        /* On-Screen Smartboard Keypad (Phase 1) */
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 66px);
+            gap: 6px;
+        }
+
+        .key-btn {
+            background: linear-gradient(180deg, #271a4a 0%, #150d2b 100%);
+            color: #ffffff;
+            border: 2px solid rgba(0, 240, 255, 0.45);
+            height: 39px;
+            font-size: 19px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090414;
+            transition: transform 0.08s, border-color 0.12s;
+        }
+
+        .key-btn:hover { border-color: #ffd700; }
+        .key-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .key-red {
+            background: linear-gradient(180deg, #871c3a 0%, #520c20 100%);
+            border-color: rgba(255, 92, 119, 0.75);
+        }
+
+        /* Phase 2: Decimal Warp Targeting Controls */
+        #warp-panel {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 310px;
+            background: rgba(74, 255, 176, 0.08);
+            border: 2px solid #4affb0;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 0 20px rgba(74, 255, 176, 0.25);
+        }
+
+        .warp-counter-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            color: #ffd700;
+            background: rgba(10, 6, 26, 0.85);
+            border: 1.5px solid #ffd700;
+            padding: 5px 18px;
+            border-radius: 999px;
+            letter-spacing: 1px;
+        }
+
+        .warp-arrow-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .warp-btn {
+            flex: 1;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13.5px;
+            font-weight: 900;
+            padding: 14px 8px;
+            border-radius: 10px;
+            border: 2.5px solid #4affb0;
+            background: linear-gradient(180deg, #165e46 0%, #0a3326 100%);
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #051c15, 0 0 14px rgba(74, 255, 176, 0.35);
+            transition: transform 0.08s, filter 0.15s;
+        }
+
+        .warp-btn:hover { filter: brightness(1.15); }
+        .warp-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .warp-btn.btn-right {
+            border-color: #00f0ff;
+            background: linear-gradient(180deg, #164766 0%, #0a2538 100%);
+            box-shadow: 0 4px 0 #051521, 0 0 12px rgba(0, 240, 255, 0.3);
+        }
+
+        /* Full-Screen Overlays (Start, Win, Lose) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 65;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 22px 26px;
+        }
+
+        #start-screen {
+            background: linear-gradient(180deg, rgba(12, 5, 30, 0.84) 0%, rgba(6, 2, 18, 0.93) 100%);
+            backdrop-filter: blur(4px);
+        }
+
+        .top-corner-nav {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .arcade-back {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #00f0ff;
+            text-decoration: none;
+            background: rgba(0, 240, 255, 0.14);
+            border: 1.5px solid #00f0ff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.85rem;
+            font-weight: 900;
+            margin: 4px 0 2px;
+            letter-spacing: 2.5px;
+            background: linear-gradient(90deg, #4affb0, #00f0ff, #c77dff, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 0 #120524) drop-shadow(0 0 18px rgba(199, 125, 255, 0.6));
+        }
+
+        .game-subtitle-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #ffd700;
+            margin-bottom: 6px;
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.75);
+        }
+
+        .creator-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13.5px;
+            color: #4affb0;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+            text-shadow: 0 0 10px rgba(74, 255, 176, 0.65);
+        }
+
+        /* Mission Briefing Card */
+        .briefing-card {
+            max-width: 810px;
+            width: 100%;
+            background: rgba(15, 8, 36, 0.9);
+            border: 2px solid rgba(199, 125, 255, 0.5);
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            text-align: left;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.55);
+        }
+
+        .briefing-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #ffd700;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .briefing-steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            font-size: 14px;
+            line-height: 1.45;
+            color: #eae4fa;
+        }
+
+        .brief-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(199, 125, 255, 0.3);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .brief-item strong {
+            display: block;
+            color: #4affb0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        /* Sector Selector Cards */
+        .sector-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 810px;
+        }
+
+        .sector-card {
+            background: rgba(15, 8, 36, 0.94);
+            border: 2.5px solid var(--scolor);
+            border-radius: 14px;
+            padding: 15px 12px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sector-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 22px var(--sglow);
+        }
+
+        .sector-card:active { transform: scale(0.96); }
+
+        .sector-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15.5px;
+            font-weight: 900;
+            color: var(--scolor);
+            letter-spacing: 0.8px;
+        }
+
+        .sector-sub {
+            font-size: 13.5px;
+            color: #ded6f5;
+        }
+
+        .sector-best {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-top: 4px;
+        }
+
+        /* Victory & Shields-Down Screens */
+        #win-screen {
+            display: none;
+            background: rgba(10, 5, 26, 0.74);
+            backdrop-filter: blur(4px);
+        }
+
+        #lose-screen {
+            display: none;
+            background: rgba(26, 4, 14, 0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        .result-card {
+            background: rgba(14, 7, 34, 0.95);
+            border: 3px solid #4affb0;
+            border-radius: 18px;
+            padding: 20px 30px;
+            max-width: 650px;
+            width: 92%;
+            box-shadow: 0 0 42px rgba(74, 255, 176, 0.4), 0 14px 40px rgba(0, 0, 0, 0.85);
+            animation: popIn 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #celebration-anim {
+            height: 155px;
+            margin: 4px auto 6px;
+            display: block;
+            filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.85));
+            transition: transform 0.12s linear;
+        }
+
+        .record-badge {
+            display: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #0b061a;
+            background: linear-gradient(90deg, #4affb0, #ffd700);
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-weight: 900;
+            margin-bottom: 6px;
+        }
+
+        .win-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.3rem;
+            font-weight: 900;
+            margin: 0 0 2px;
+            color: #4affb0;
+            text-shadow: 0 0 18px rgba(74, 255, 176, 0.85), 3px 3px 0 #000;
+            letter-spacing: 2px;
+        }
+
+        .win-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #ffd700;
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+
+        .stars-earned {
+            font-size: 32px;
+            letter-spacing: 6px;
+            margin: 4px 0 10px;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.75));
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 10px 0 16px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(199, 125, 255, 0.4);
+            border-radius: 10px;
+            padding: 8px 6px;
+        }
+
+        .stat-label {
+            font-size: 10.5px;
+            font-family: 'Orbitron', sans-serif;
+            color: #c8bce8;
+            letter-spacing: 1px;
+            margin-bottom: 3px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .end-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .menu-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1.1px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .menu-btn:hover { filter: brightness(1.12); }
+        .menu-btn:active { transform: scale(0.95); }
+
+        .btn-next-sector {
+            background: linear-gradient(90deg, #00c853, #4affb0);
+            color: #061c12;
+            font-weight: 900;
+            box-shadow: 0 0 22px rgba(74, 255, 176, 0.65);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #271a4a 0%, #150d2b 100%);
+            border-color: #00f0ff;
+        }
+
+        .lose-card {
+            border-color: #ff2a55;
+            background: #180710;
+            box-shadow: 0 0 42px rgba(255, 42, 85, 0.6), 0 14px 40px rgba(0, 0, 0, 0.9);
+        }
+
+        .shield-broken-icon {
+            font-size: 62px;
+            margin-bottom: 8px;
+            filter: drop-shadow(0 0 18px rgba(255, 42, 85, 0.9));
+        }
+
+        .lose-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 900;
+            color: #ff3b5c;
+            letter-spacing: 3px;
+            margin: 0 0 8px;
+            text-shadow: 0 0 20px rgba(255, 42, 85, 0.85), 3px 3px 0 #000;
+        }
+
+        .lose-desc {
+            font-size: 16.5px;
+            color: #f4dce4;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Falling Cosmic Celebration Particles */
+        @keyframes spaceFall {
+            0% { transform: translateY(-60px) translateX(0) rotate(0deg); opacity: 1; }
+            50% { transform: translateY(50vh) translateX(30px) rotate(180deg); opacity: 0.95; }
+            100% { transform: translateY(110vh) translateX(-25px) rotate(360deg); opacity: 0; }
+        }
+
+        .cosmic-particle {
+            position: fixed;
+            top: 0;
+            font-size: 2.2em;
+            z-index: 95;
+            pointer-events: none;
+            filter: drop-shadow(0 0 10px rgba(199, 125, 255, 0.75));
+            animation: spaceFall linear forwards;
+        }
+
+        audio { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Reused Audio from Cosmic Calculator -->
+    <audio id="audio-theme" src="cosmic_theme.mp3" loop></audio>
+    <audio id="audio-laser" src="laser.mp3"></audio>
+    <audio id="audio-explosion" src="cosmic_explosion.mp3"></audio>
+    <audio id="audio-error" src="cosmic_error.mp3"></audio>
+    <audio id="audio-victory" src="space_victory.mp3"></audio>
+
+    <div id="game-wrapper">
+        <div id="space-vignette"></div>
+        <div id="damage-flash"></div>
+
+        <!-- UNIFIED MISSION BRIEFING / START SCREEN -->
+        <div id="start-screen" class="overlay">
+            <div class="top-corner-nav">
+                <a href="index.html" class="arcade-back">← MATHSTATION</a>
+                <button class="icon-btn" id="mute-btn-start" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+            </div>
+
+            <h1 class="game-title">COSMIC CALCULATOR 2</h1>
+            <div class="game-subtitle-tag">⚡ DECIMAL WARP ⚡</div>
+            <div class="creator-tag">Created by Mr. Mazen</div>
+
+            <div class="briefing-card">
+                <div class="briefing-title">MISSION BRIEFING — MULTIPLY DECIMALS &amp; DESTROY THE ALIEN SHIP</div>
+                <div class="briefing-steps">
+                    <div class="brief-item">
+                        <strong>1. MULTIPLY &amp; ADD</strong>
+                        Solve the standard algorithm step by step — including <b>column-by-column addition</b> of partial products!
+                    </div>
+                    <div class="brief-item">
+                        <strong>2. DECIMAL WARP</strong>
+                        Count the glowing decimal digits in both numbers, then <b>jump the decimal point left</b> to lock your Super Laser!
+                    </div>
+                    <div class="brief-item">
+                        <strong>3. STOP THE ALIEN SHIP</strong>
+                        The Alien Ship grows closer every wave! Survive with <b>3 Shields (🛡️)</b> and blow it up on Wave 3!
+                    </div>
+                </div>
+            </div>
+
+            <div class="sector-row">
+                <button class="sector-card" style="--scolor:#4affb0; --sglow:rgba(74,255,176,0.45);" onclick="startGame('orbit')">
+                    <span class="sector-name">🟢 ORBIT SECTOR</span>
+                    <span class="sector-sub">Easy • Decimal × Whole</span>
+                    <span class="sector-best" id="best-orbit">BEST: --:--</span>
+                </button>
+
+                <button class="sector-card" style="--scolor:#00f0ff; --sglow:rgba(0,240,255,0.45);" onclick="startGame('nebula')">
+                    <span class="sector-name">🔵 NEBULA SECTOR</span>
+                    <span class="sector-sub">Medium • 2-Digit × 2-Digit</span>
+                    <span class="sector-best" id="best-nebula">BEST: --:--</span>
+                </button>
+
+                <button class="sector-card" style="--scolor:#ff5c77; --sglow:rgba(255,92,119,0.48);" onclick="startGame('blackhole')">
+                    <span class="sector-name">🔴 BLACK HOLE</span>
+                    <span class="sector-sub">Hard • 3-Digit × 2-Digit</span>
+                    <span class="sector-best" id="best-blackhole">BEST: --:--</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GAMEPLAY SCREEN -->
+        <div id="game-screen">
+            <div class="hud">
+                <div class="hud-group">
+                    <span class="sector-pill" id="hud-sector">ORBIT SECTOR</span>
+                    <div class="wave-box">
+                        <span class="wave-text" id="wave-display">WAVE 1/3</span>
+                        <div class="wave-pips" id="wave-pips">
+                            <span class="wave-pip">🛸</span>
+                            <span class="wave-pip">🛸</span>
+                            <span class="wave-pip">🛸</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-group">
+                    <div class="timer-box" id="timer-display">⏱ 00:00</div>
+
+                    <div class="shields-box" id="shields-display" title="Ship Shields Remaining">
+                        <span class="shield-pip">🛡️</span>
+                        <span class="shield-pip">🛡️</span>
+                        <span class="shield-pip">🛡️</span>
+                    </div>
+
+                    <button class="icon-btn" id="mute-btn-hud" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                    <button class="icon-btn" onclick="resetToStart()" title="Main Menu">🏠</button>
+                </div>
+            </div>
+
+            <div class="arena" id="arena-box">
+                <!-- Dynamic Phase Tracker -->
+                <div class="phase-tracker" id="phase-tracker"></div>
+
+                <!-- Central Standard Algorithm Board (7 Aligned Columns) -->
+                <div id="math-problem-container">
+                    <div id="row-carry2" class="math-row carry-row"></div>
+                    <div id="row-carry1" class="math-row carry-row"></div>
+                    <div id="row-num1" class="math-row" style="color: #ffffff;"></div>
+                    <div id="row-num2" class="math-row"></div>
+                    <div id="row-addcarry" class="math-row carry-row"></div>
+                    <div id="row-p1" class="math-row cyan-text"></div>
+                    <div id="row-p2" class="math-row magenta-text" style="display:none;"></div>
+                    <div id="row-sum" class="math-row gold-text" style="display:none;"></div>
+                </div>
+
+                <!-- Approaching Alien Ship, Explosion & Player Starfighter -->
+                <div id="target-ship" class="ship-wave-1">
+                    <img id="alien-ship-img" src="alien_ship.png" alt="Alien Ship"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <span class="ufo-fallback" style="display:none;">🛸</span>
+                </div>
+                <div id="explosion-burst">💥</div>
+                <div id="laser-beam"></div>
+                <img src="spaceship.png" alt="Spaceship" id="spaceship">
+
+                <!-- Floating Wave Callout -->
+                <div id="arena-callout"></div>
+            </div>
+
+            <!-- Smartboard Controls -->
+            <div class="controls">
+                <div class="left-controls">
+                    <div class="prompt-box" id="step-prompt">Step prompt goes here...</div>
+
+                    <!-- Phase 1 Input Row -->
+                    <div class="input-group" id="phase1-actions">
+                        <input type="text" id="player-input" placeholder="?" readonly>
+                        <button class="action-btn btn-hint" onclick="showHint()" type="button">💡 HINT</button>
+                        <button class="action-btn btn-fire" onclick="checkAnswer()" type="button">🚀 FIRE!</button>
+                    </div>
+
+                    <!-- Phase 2 Decimal Warp Action Row -->
+                    <div class="input-group" id="phase2-actions" style="display:none;">
+                        <button class="action-btn btn-hint" onclick="showHint()" type="button">💡 HINT</button>
+                        <button class="action-btn btn-super-fire" onclick="checkDecimalJump()" type="button">⚡ LOCK &amp; FIRE SUPER LASER!</button>
+                    </div>
+                </div>
+
+                <!-- Phase 1 Keypad -->
+                <div class="keypad-grid" id="keypad-panel">
+                    <button class="key-btn" onclick="pressKey('7')">7</button>
+                    <button class="key-btn" onclick="pressKey('8')">8</button>
+                    <button class="key-btn" onclick="pressKey('9')">9</button>
+                    <button class="key-btn" onclick="pressKey('4')">4</button>
+                    <button class="key-btn" onclick="pressKey('5')">5</button>
+                    <button class="key-btn" onclick="pressKey('6')">6</button>
+                    <button class="key-btn" onclick="pressKey('1')">1</button>
+                    <button class="key-btn" onclick="pressKey('2')">2</button>
+                    <button class="key-btn" onclick="pressKey('3')">3</button>
+                    <button class="key-btn key-red" onclick="pressKey('C')">C</button>
+                    <button class="key-btn" onclick="pressKey('0')">0</button>
+                    <button class="key-btn key-red" onclick="pressKey('B')">⌫</button>
+                </div>
+
+                <!-- Phase 2 Decimal Jump Controls -->
+                <div id="warp-panel">
+                    <div class="warp-counter-badge" id="warp-jump-count">JUMPS LEFT: 0</div>
+                    <div class="warp-arrow-row">
+                        <button class="warp-btn" onclick="jumpDecimal(1)" type="button">◀ JUMP LEFT</button>
+                        <button class="warp-btn btn-right" onclick="jumpDecimal(-1)" type="button">JUMP RIGHT ▶</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VICTORY SCREEN (3-Frame Astronaut Celebration + Best Time + Confetti) -->
+        <div id="win-screen" class="overlay">
+            <div class="result-card">
+                <img id="celebration-anim" src="astro_pose.png" alt="Astronaut Celebration">
+                <div class="record-badge" id="record-badge">★ NEW FASTEST WARP RECORD! ★</div>
+                <h2 class="win-title">ALIEN SHIP DESTROYED!</h2>
+                <div class="win-sub" id="win-sector-label">ORBIT SECTOR • ALL 3 WAVES CLEARED</div>
+                <div class="stars-earned" id="stars-earned">⭐⭐⭐</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">MISSION TIME</div>
+                        <div class="stat-val" id="win-time" style="color:#4affb0;">00:00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">BEST TIME</div>
+                        <div class="stat-val" id="win-best" style="color:#ffd700;">00:00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">SHIELDS LEFT</div>
+                        <div class="stat-val" id="win-shields" style="color:#00f0ff;">3 / 3</div>
+                    </div>
+                </div>
+
+                <div class="end-actions">
+                    <button class="menu-btn btn-next-sector" id="btn-next-sector" onclick="startNextSector()">NEXT SECTOR ▶</button>
+                    <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHIELDS DOWN / MISSION FAILED SCREEN -->
+        <div id="lose-screen" class="overlay">
+            <div class="result-card lose-card">
+                <div class="shield-broken-icon">🛡️💥</div>
+                <h2 class="lose-title">SHIELDS DOWN!</h2>
+                <p class="lose-desc">
+                    The Alien Ship overwhelmed your starfighter!<br>
+                    Double-check your carries, addition columns, and decimal jumps, and relaunch!
+                </p>
+                <div class="end-actions">
+                    <button class="menu-btn" style="background:linear-gradient(90deg,#ff2a55,#ff7b00);" onclick="startGame(currentSector)">RETRY MISSION ↺</button>
+                    <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MAX_WAVES = 3;
+        const GRID_COLS = 7;
+
+        const BEST_KEYS = {
+            orbit: 'cosmicCalc2BestOrbit',
+            nebula: 'cosmicCalc2BestNebula',
+            blackhole: 'cosmicCalc2BestBlackHole'
+        };
+        const SECTOR_LABELS = {
+            orbit: 'ORBIT SECTOR',
+            nebula: 'NEBULA SECTOR',
+            blackhole: 'BLACK HOLE SECTOR'
+        };
+
+        let currentSector = 'orbit';
+        let currentWave = 0;
+        let questions = [];
+        let activeQ = null;
+        let stepList = [];
+        let stepIdx = 0;
+        let shields = 3;
+
+        // Phase 2 Decimal Warp State
+        let inWarpPhase = false;
+        let currentJumps = 0;
+        let rawProductStr = '';
+
+        let isTargetRight = false;
+        let isMuted = false;
+        let inputLocked = false;
+        let sessionId = 0;
+
+        let elapsedSeconds = 0;
+        let timerInterval = null;
+        let loopAnim = null;
+        let laserTimeout = null;
+        let calloutTimeout = null;
+        let particleTimeouts = [];
+
+        // 7-Column Grid State (indices 0..6, rightmost is 6)
+        let grid = {
+            c2: '       ',
+            c1: '       ',
+            addc: '       ',
+            p1: '       ',
+            p2: '       ',
+            sum: '       '
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupAudioVolumes();
+            refreshBestTimesUI();
+        });
+
+        // Physical Keyboard Support (Phase 1 Digits & Phase 2 Decimal Jump Arrows)
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-screen').style.display !== 'flex') return;
+            if (inputLocked) return;
+
+            if (inWarpPhase) {
+                if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+                    e.preventDefault();
+                    jumpDecimal(1);
+                } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+                    e.preventDefault();
+                    jumpDecimal(-1);
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    checkDecimalJump();
+                } else if (e.key.toLowerCase() === 'h') {
+                    showHint();
+                }
+            } else {
+                if (e.key >= '0' && e.key <= '9') pressKey(e.key);
+                else if (e.key === 'Backspace') pressKey('B');
+                else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') pressKey('C');
+                else if (e.key === 'Enter') checkAnswer();
+                else if (e.key.toLowerCase() === 'h') showHint();
+            }
+        });
+
+        function setupAudioVolumes() {
+            const vols = {
+                'audio-theme': 0.22,
+                'audio-laser': 0.55,
+                'audio-explosion': 0.65,
+                'audio-error': 0.5,
+                'audio-victory': 0.65
+            };
+            Object.entries(vols).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (el) el.volume = v;
+            });
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            ['audio-theme', 'audio-laser', 'audio-explosion', 'audio-error', 'audio-victory'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.muted = isMuted;
+            });
+            const icon = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-btn-start').innerText = icon;
+            document.getElementById('mute-btn-hud').innerText = icon;
+        }
+
+        function playAudio(id) {
+            if (isMuted) return;
+            const el = document.getElementById(id);
+            if (!el) return;
+            try {
+                el.currentTime = 0;
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (e) {}
+        }
+
+        function stopAudio(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            try {
+                el.pause();
+                el.currentTime = 0;
+            } catch (e) {}
+        }
+
+        function stopLaserAudio() {
+            if (laserTimeout) {
+                clearTimeout(laserTimeout);
+                laserTimeout = null;
+            }
+            stopAudio('audio-laser');
+        }
+
+        function formatTime(totalSec) {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function refreshBestTimesUI() {
+            ['orbit', 'nebula', 'blackhole'].forEach(sec => {
+                const saved = parseInt(localStorage.getItem(BEST_KEYS[sec]), 10);
+                const el = document.getElementById('best-' + sec);
+                if (el) {
+                    el.innerText = !isNaN(saved) ? `BEST: ${formatTime(saved)}` : 'BEST: --:--';
+                }
+            });
+        }
+
+        function startTimer() {
+            stopTimer();
+            document.getElementById('timer-display').innerText = '⏱ 00:00';
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                document.getElementById('timer-display').innerText = '⏱ ' + formatTime(elapsedSeconds);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function clearParticles() {
+            particleTimeouts.forEach(t => clearTimeout(t));
+            particleTimeouts = [];
+            document.querySelectorAll('.cosmic-particle').forEach(el => el.remove());
+        }
+
+        function hideCallout() {
+            if (calloutTimeout) {
+                clearTimeout(calloutTimeout);
+                calloutTimeout = null;
+            }
+            const el = document.getElementById('arena-callout');
+            el.classList.remove('show');
+            el.innerHTML = '';
+        }
+
+        function showCallout(html, durationMs) {
+            hideCallout();
+            const el = document.getElementById('arena-callout');
+            el.innerHTML = html;
+            void el.offsetWidth;
+            el.classList.add('show');
+            if (durationMs > 0) {
+                calloutTimeout = setTimeout(() => el.classList.remove('show'), durationMs);
+            }
+        }
+
+        function setChar(str, idx, char) {
+            if (idx < 0 || idx >= str.length) return str;
+            return str.substring(0, idx) + char + str.substring(idx + 1);
+        }
+
+        function padL(str) {
+            return str.padStart(GRID_COLS, ' ');
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Render standard 7-column row, with optional active addition column spotlight
+        function renderRow(elementId, str, highlightColIdx = -1) {
+            let html = '';
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                const cls = (i === highlightColIdx) ? 'math-span add-col-active' : 'math-span';
+                html += `<span class="${cls}">${ch === ' ' ? '&nbsp;' : ch}</span>`;
+            }
+            document.getElementById(elementId).innerHTML = html;
+        }
+
+        // Render Top/Bottom Factor with Overlaid Decimal Point (Zero Column Shift!)
+        function renderFactorRow(elementId, str, decPlaces, highlightDecimals) {
+            const dotAfterIdx = decPlaces > 0 ? (GRID_COLS - 1 - decPlaces) : -1;
+            let html = '';
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                const isAfterDec = (decPlaces > 0 && i > dotAfterIdx);
+                const spanCls = (highlightDecimals && isAfterDec)
+                    ? 'math-span dec-count-highlight'
+                    : 'math-span';
+
+                let dotHtml = '';
+                if (i === dotAfterIdx) {
+                    const dotCls = highlightDecimals ? 'factor-dot dot-warp-lit' : 'factor-dot';
+                    dotHtml = `<span class="${dotCls}">.</span>`;
+                }
+                html += `<span class="${spanCls}">${ch === ' ' ? '&nbsp;' : ch}${dotHtml}</span>`;
+            }
+            document.getElementById(elementId).innerHTML = html;
+        }
+
+        function pressKey(val) {
+            if (inputLocked || inWarpPhase) return;
+            const input = document.getElementById('player-input');
+            if (val === 'C') {
+                input.value = '';
+            } else if (val === 'B') {
+                input.value = input.value.slice(0, -1);
+            } else if (input.value.length < 4) {
+                input.value += val;
+            }
+        }
+
+        // --- PROBLEM GENERATOR & STEP BUILDER (With Step-by-Step Column Addition!) ---
+        function generateQuestions(sector) {
+            const generated = [];
+            for (let w = 0; w < MAX_WAVES; w++) {
+                if (sector === 'orbit') {
+                    // Easy: 3-digit decimal × 1-digit whole (1 or 2 decimal places)
+                    const A = randInt(1, 9);
+                    const B = randInt(0, 9);
+                    const C = randInt(1, 9);
+                    const D = randInt(2, 9);
+                    const dec1 = (w === 0) ? 1 : (w === 1 ? 2 : randInt(1, 2));
+                    generated.push({
+                        mode: 'orbit',
+                        topDigits: [A, B, C],
+                        botDigits: [D],
+                        dec1,
+                        dec2: 0,
+                        totalDec: dec1
+                    });
+                } else if (sector === 'nebula') {
+                    // Medium: 2-digit × 2-digit with 1 or 2 total decimal places
+                    const A = randInt(1, 9);
+                    const B = randInt(1, 9);
+                    const C = randInt(1, 9);
+                    const D = randInt(2, 9);
+                    let dec1, dec2;
+                    if (w === 0) { dec1 = 1; dec2 = 1; }
+                    else if (w === 1) {
+                        if (Math.random() < 0.5) { dec1 = 1; dec2 = 0; }
+                        else { dec1 = 0; dec2 = 1; }
+                    } else { dec1 = 1; dec2 = 1; }
+
+                    generated.push({
+                        mode: 'nebula',
+                        topDigits: [A, B],
+                        botDigits: [C, D],
+                        dec1,
+                        dec2,
+                        totalDec: dec1 + dec2
+                    });
+                } else {
+                    // Hard: 3-digit × 2-digit with 2 or 3 total decimal places
+                    const A = randInt(1, 9);
+                    const B = randInt(0, 9);
+                    const C = randInt(1, 9);
+                    const D = randInt(1, 9);
+                    const E = randInt(2, 9);
+                    const dec1 = (w === 0) ? 1 : 2;
+                    const dec2 = 1;
+
+                    generated.push({
+                        mode: 'blackhole',
+                        topDigits: [A, B, C],
+                        botDigits: [D, E],
+                        dec1,
+                        dec2,
+                        totalDec: dec1 + dec2
+                    });
+                }
+            }
+            return generated;
+        }
+
+        function buildStepsForQuestion(q) {
+            const steps = [];
+            const topNum = parseInt(q.topDigits.join(''), 10);
+
+            if (q.mode === 'orbit') {
+                const [A, B, C] = q.topDigits;
+                const [D] = q.botDigits;
+
+                const s1 = C * D;
+                const c1 = Math.floor(s1 / 10);
+                const s2 = B * D + c1;
+                const c2 = Math.floor(s2 / 10);
+                const s3 = A * D + c2;
+
+                steps.push({
+                    kind: 'mul1', colPos: 0, expected: s1, phaseId: 'ph-mul', phaseCls: 'active-cyan', color: '#00f0ff',
+                    prompt: `MULTIPLY: ${C} × ${D} = ?`,
+                    hint: `💡 Hint: Ignore the decimal for now! Multiply ${C} × ${D} = ?`
+                });
+                steps.push({
+                    kind: 'mul1', colPos: 1, expected: s2, phaseId: 'ph-mul', phaseCls: 'active-cyan', color: '#00f0ff',
+                    prompt: c1 > 0 ? `MULTIPLY: (${B} × ${D}) + carry ${c1} = ?` : `MULTIPLY: ${B} × ${D} = ?`,
+                    hint: `💡 Hint: ${B} × ${D} = ${B * D}${c1 > 0 ? `, then + ${c1} = ?` : '.'}`
+                });
+                steps.push({
+                    kind: 'mul1', colPos: 2, isLastRow1: true, expected: s3, phaseId: 'ph-mul', phaseCls: 'active-cyan', color: '#00f0ff',
+                    prompt: c2 > 0 ? `MULTIPLY: (${A} × ${D}) + carry ${c2} = ?` : `MULTIPLY: ${A} × ${D} = ?`,
+                    hint: `💡 Hint: ${A} × ${D} = ${A * D}${c2 > 0 ? `, then + ${c2} = ?` : '.'}`
+                });
+
+                q.finalInt = topNum * D;
+                return steps;
+            }
+
+            // 2-Digit Multiplier (Nebula: 2×2, Black Hole: 3×2)
+            const [bTens, bOnes] = q.botDigits;
+            const nTop = q.topDigits.length;
+
+            // Row 1 Multiplication (× bOnes)
+            let carry = 0;
+            for (let i = 0; i < nTop; i++) {
+                const tDigit = q.topDigits[nTop - 1 - i];
+                const prod = tDigit * bOnes;
+                const ans = prod + carry;
+                const isLast = (i === nTop - 1);
+
+                steps.push({
+                    kind: 'mul1',
+                    colPos: i,
+                    isLastRow1: isLast,
+                    expected: ans,
+                    phaseId: 'ph-row1',
+                    phaseCls: 'active-cyan',
+                    color: '#00f0ff',
+                    prompt: carry > 0
+                        ? `ROW 1: (${tDigit} × ${bOnes}) + carry ${carry} = ?`
+                        : `ROW 1: ${tDigit} × ${bOnes} = ?`,
+                    hint: `💡 Hint: ${tDigit} × ${bOnes} = ${prod}${carry > 0 ? `, then + carry ${carry} = ?` : '.'}`
+                });
+                carry = Math.floor(ans / 10);
+            }
+
+            // Placeholder Zero Step
+            steps.push({
+                kind: 'zero',
+                expected: 0,
+                phaseId: 'ph-row2',
+                phaseCls: 'active-magenta',
+                color: '#ff9ff3',
+                prompt: 'ROW 2: Starting the second row — type the placeholder 0!',
+                hint: '💡 Hint: Always put a 0 in the ones column before multiplying by the next digit. Type 0!'
+            });
+
+            // Row 2 Multiplication (× bTens)
+            carry = 0;
+            for (let i = 0; i < nTop; i++) {
+                const tDigit = q.topDigits[nTop - 1 - i];
+                const prod = tDigit * bTens;
+                const ans = prod + carry;
+                const isLast = (i === nTop - 1);
+
+                steps.push({
+                    kind: 'mul2',
+                    colPos: i,
+                    isLastRow2: isLast,
+                    expected: ans,
+                    phaseId: 'ph-row2',
+                    phaseCls: 'active-magenta',
+                    color: '#ff9ff3',
+                    prompt: carry > 0
+                        ? `ROW 2: (${tDigit} × ${bTens}) + magenta carry ${carry} = ?`
+                        : `ROW 2: ${tDigit} × ${bTens} = ?`,
+                    hint: `💡 Hint: ${tDigit} × ${bTens} = ${prod}${carry > 0 ? `, then + ${carry} = ?` : '.'}`
+                });
+                carry = Math.floor(ans / 10);
+            }
+
+            // STEP-BY-STEP COLUMN ADDITION (Right-to-Left!)
+            const p1Val = topNum * bOnes;
+            const p2Val = topNum * bTens * 10;
+            q.finalInt = p1Val + p2Val;
+
+            const maxAddCols = Math.max(String(p1Val).length, String(p2Val).length);
+            const colNames = ['ONES', 'TENS', 'HUNDREDS', 'THOUSANDS', 'TEN-THOUSANDS', 'HUNDRED-THOUSANDS'];
+            let addCarry = 0;
+
+            for (let k = 0; k < maxAddCols; k++) {
+                const p1Str = String(p1Val);
+                const p2Str = String(p2Val);
+                const hasD1 = k < p1Str.length;
+                const hasD2 = k < p2Str.length;
+                const d1 = hasD1 ? parseInt(p1Str[p1Str.length - 1 - k], 10) : 0;
+                const d2 = hasD2 ? parseInt(p2Str[p2Str.length - 1 - k], 10) : 0;
+                const colSum = d1 + d2 + addCarry;
+                const isLastCol = (k === maxAddCols - 1);
+                const gridColIdx = GRID_COLS - 1 - k;
+                const cName = colNames[k] || `COL ${k + 1}`;
+
+                const parts = [];
+                if (hasD1) parts.push(d1);
+                if (hasD2) parts.push(d2);
+                if (addCarry > 0) parts.push(`${addCarry} (carry)`);
+                const expr = parts.join(' + ');
+
+                const promptText = parts.length === 1
+                    ? `ADD ${cName}: Bring down ${parts[0]} = ?`
+                    : `ADD ${cName}: ${expr} = ?`;
+
+                const hintText = isLastCol || colSum < 10
+                    ? `💡 Hint: Add the glowing gold column: ${expr} = ?`
+                    : `💡 Hint: Add the glowing gold column: ${expr} = ? (Type the full 2-digit sum — the 1 carries up!)`;
+
+                steps.push({
+                    kind: 'add',
+                    addK: k,
+                    gridColIdx,
+                    isLastAddCol: isLastCol,
+                    expected: colSum,
+                    phaseId: 'ph-add',
+                    phaseCls: 'active-gold',
+                    color: '#ffd700',
+                    prompt: promptText,
+                    hint: hintText
+                });
+
+                addCarry = Math.floor(colSum / 10);
+            }
+
+            return steps;
+        }
+
+        function buildPhaseTracker(sector) {
+            const tracker = document.getElementById('phase-tracker');
+            if (sector === 'orbit') {
+                tracker.innerHTML = `
+                    <span class="phase-step" id="ph-mul">1. MULTIPLY</span>
+                    <span class="phase-arrow">➔</span>
+                    <span class="phase-step" id="ph-warp">2. DECIMAL WARP</span>
+                `;
+            } else {
+                tracker.innerHTML = `
+                    <span class="phase-step" id="ph-row1">1. ROW 1</span>
+                    <span class="phase-arrow">➔</span>
+                    <span class="phase-step" id="ph-row2">2. ROW 2</span>
+                    <span class="phase-arrow">➔</span>
+                    <span class="phase-step" id="ph-add">3. ADD STEP-BY-STEP</span>
+                    <span class="phase-arrow">➔</span>
+                    <span class="phase-step" id="ph-warp">4. DECIMAL WARP</span>
+                `;
+            }
+        }
+
+        function setActivePhase(id, styleClass) {
+            document.querySelectorAll('#phase-tracker .phase-step').forEach(el => {
+                el.className = 'phase-step';
+            });
+            const target = document.getElementById(id);
+            if (target) target.classList.add(styleClass);
+        }
+
+        function startGame(sector) {
+            sessionId++;
+            currentSector = sector;
+            questions = generateQuestions(sector);
+            currentWave = 0;
+            shields = 3;
+            elapsedSeconds = 0;
+            isTargetRight = false;
+            inputLocked = false;
+            inWarpPhase = false;
+
+            clearInterval(loopAnim);
+            clearParticles();
+            hideCallout();
+            stopLaserAudio();
+            stopAudio('audio-victory');
+
+            ['astro_pose.png', 'astro_run.png', 'astro_jump.png'].forEach(src => {
+                const img = new Image();
+                img.src = src;
+            });
+
+            document.getElementById('game-wrapper').classList.remove('shields-down-filter');
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+
+            document.getElementById('hud-sector').innerText = SECTOR_LABELS[sector];
+            buildPhaseTracker(sector);
+
+            playAudio('audio-theme');
+
+            updateHUD();
+            startTimer();
+            loadNextWave();
+        }
+
+        function startNextSector() {
+            if (currentSector === 'orbit') startGame('nebula');
+            else if (currentSector === 'nebula') startGame('blackhole');
+            else startGame('blackhole');
+        }
+
+        function updateHUD() {
+            const shownWave = Math.min(currentWave + 1, MAX_WAVES);
+            document.getElementById('wave-display').innerText = `WAVE ${shownWave}/${MAX_WAVES}`;
+
+            document.querySelectorAll('#wave-pips .wave-pip').forEach((pip, idx) => {
+                pip.classList.toggle('cleared', idx < currentWave);
+            });
+
+            document.querySelectorAll('#shields-display .shield-pip').forEach((pip, idx) => {
+                pip.classList.toggle('lost', idx >= shields);
+            });
+        }
+
+        // Alien Ship Alternates Sides & Grows Larger Each Wave!
+        function updateArenaPositions() {
+            const shipEnemy = document.getElementById('target-ship');
+            const burst = document.getElementById('explosion-burst');
+            const playerShip = document.getElementById('spaceship');
+            const laser = document.getElementById('laser-beam');
+
+            const sizeClass = `ship-wave-${currentWave + 1}`;
+            shipEnemy.className = sizeClass;
+            burst.classList.remove('boom');
+            laser.classList.remove('super-laser');
+
+            if (isTargetRight) {
+                shipEnemy.style.left = '84%';
+                burst.style.left = '84%';
+                playerShip.style.transform = 'translateX(-50%) rotate(45deg)';
+                laser.style.transform = 'translateX(-50%) rotate(53deg)';
+            } else {
+                shipEnemy.style.left = '16%';
+                burst.style.left = '16%';
+                playerShip.style.transform = 'translateX(-50%) scaleX(-1) rotate(45deg)';
+                laser.style.transform = 'translateX(-50%) rotate(-53deg)';
+            }
+        }
+
+        function loadNextWave() {
+            if (currentWave >= MAX_WAVES) {
+                winGame();
+                return;
+            }
+
+            isTargetRight = !isTargetRight;
+            updateArenaPositions();
+
+            activeQ = questions[currentWave];
+            stepList = buildStepsForQuestion(activeQ);
+            stepIdx = 0;
+            inWarpPhase = false;
+            currentJumps = 0;
+            rawProductStr = '';
+            inputLocked = false;
+
+            // Reset Controls to Phase 1
+            document.getElementById('phase1-actions').style.display = 'flex';
+            document.getElementById('keypad-panel').style.display = 'grid';
+            document.getElementById('phase2-actions').style.display = 'none';
+            document.getElementById('warp-panel').style.display = 'none';
+
+            grid.c2 = '       ';
+            grid.c1 = '       ';
+            grid.addc = '       ';
+            grid.p1 = '       ';
+            grid.p2 = '       ';
+            grid.sum = '       ';
+
+            document.getElementById('row-carry1').classList.remove('carry-dimmed');
+            document.getElementById('row-carry2').classList.remove('carry-dimmed');
+            document.getElementById('row-addcarry').style.display = 'none';
+            document.getElementById('row-p2').style.display = 'none';
+            document.getElementById('row-sum').style.display = 'none';
+
+            activeQ.num1Str = padL(activeQ.topDigits.join(''));
+            activeQ.num2Str = activeQ.botDigits.length === 1
+                ? `   ×  ${activeQ.botDigits[0]}`
+                : `   × ${activeQ.botDigits.join('')}`;
+
+            renderRow('row-carry2', grid.c2);
+            renderRow('row-carry1', grid.c1);
+            renderFactorRow('row-num1', activeQ.num1Str, activeQ.dec1, false);
+            renderFactorRow('row-num2', activeQ.num2Str, activeQ.dec2, false);
+            renderRow('row-addcarry', grid.addc);
+            renderRow('row-p1', grid.p1);
+            renderRow('row-p2', grid.p2);
+            renderRow('row-sum', grid.sum);
+
+            updateHUD();
+            loadCurrentStep();
+        }
+
+        function loadCurrentStep() {
+            const step = stepList[stepIdx];
+            const pEl = document.getElementById('step-prompt');
+            const inputEl = document.getElementById('player-input');
+            const boardEl = document.getElementById('math-problem-container');
+            inputEl.value = '';
+
+            setActivePhase(step.phaseId, step.phaseCls);
+
+            // Highlight active addition column if we are in Step-by-Step Addition
+            if (step.kind === 'add') {
+                document.getElementById('row-carry1').classList.add('carry-dimmed');
+                document.getElementById('row-carry2').classList.add('carry-dimmed');
+                document.getElementById('row-addcarry').style.display = 'flex';
+                document.getElementById('row-sum').style.display = 'flex';
+
+                // Place "+" on the left of row-p2 if not already there
+                if (grid.p2[0] === ' ') {
+                    grid.p2 = setChar(grid.p2, 0, '+');
+                }
+                renderRow('row-addcarry', grid.addc, step.gridColIdx);
+                renderRow('row-p1', grid.p1, step.gridColIdx);
+                renderRow('row-p2', grid.p2, step.gridColIdx);
+                renderRow('row-sum', grid.sum);
+            }
+
+            pEl.innerText = step.prompt;
+            pEl.style.color = step.color;
+            pEl.style.borderColor = step.color;
+            inputEl.style.borderColor = step.color;
+            boardEl.style.borderColor = step.color;
+            boardEl.style.boxShadow = `0 14px 30px rgba(0, 0, 0, 0.75), 0 0 22px ${step.color}55`;
+        }
+
+        function showHint() {
+            if (inputLocked || !activeQ) return;
+            const pEl = document.getElementById('step-prompt');
+            pEl.style.color = '#ffd700';
+            pEl.style.borderColor = '#ffd700';
+
+            if (inWarpPhase) {
+                const d1 = activeQ.dec1;
+                const d2 = activeQ.dec2;
+                const tot = activeQ.totalDec;
+                const sumText = d2 > 0 ? `${d1} + ${d2} = ${tot}` : `${tot}`;
+                pEl.innerText = `💡 Hint: Count the glowing green decimal digits above: ${sumText} jump${tot === 1 ? '' : 's'} LEFT!`;
+            } else {
+                pEl.innerText = stepList[stepIdx].hint;
+            }
+        }
+
+        function checkAnswer() {
+            if (inputLocked || inWarpPhase) return;
+            const val = document.getElementById('player-input').value;
+            if (val === '') return;
+
+            const userInput = parseInt(val, 10);
+            const step = stepList[stepIdx];
+
+            if (userInput === step.expected) {
+                fireRegularLaserAndAdvance();
+            } else {
+                handleShieldHit();
+            }
+        }
+
+        function handleShieldHit() {
+            const mySession = sessionId;
+            shields--;
+            updateHUD();
+            playAudio('audio-error');
+
+            const wrapper = document.getElementById('game-wrapper');
+            wrapper.classList.remove('shake-error');
+            void wrapper.offsetWidth;
+            wrapper.classList.add('shake-error');
+
+            const flash = document.getElementById('damage-flash');
+            flash.classList.remove('flash-hit');
+            void flash.offsetWidth;
+            flash.classList.add('flash-hit');
+
+            const pEl = document.getElementById('step-prompt');
+            document.getElementById('player-input').value = '';
+
+            if (shields <= 0) {
+                inputLocked = true;
+                stopTimer();
+                stopAudio('audio-theme');
+                pEl.innerText = '🚨 SHIELDS DEPLETED! HULL BREACH!';
+                pEl.style.color = '#ff3b5c';
+                pEl.style.borderColor = '#ff3b5c';
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    loseGame();
+                }, 900);
+            } else {
+                const prevPrompt = inWarpPhase
+                    ? 'DECIMAL WARP: Count the green digits after the dots, then jump the decimal point left!'
+                    : stepList[stepIdx].prompt;
+                const prevColor = inWarpPhase ? '#4affb0' : stepList[stepIdx].color;
+
+                pEl.innerText = `❌ SHIELD HIT! (${shields} shield${shields === 1 ? '' : 's'} left) — Recheck or tap HINT!`;
+                pEl.style.color = '#ff5c77';
+                pEl.style.borderColor = '#ff3b5c';
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    pEl.innerText = prevPrompt;
+                    pEl.style.color = prevColor;
+                    pEl.style.borderColor = prevColor;
+                }, 1300);
+            }
+        }
+
+        function fireRegularLaserAndAdvance() {
+            const mySession = sessionId;
+            inputLocked = true;
+
+            const laser = document.getElementById('laser-beam');
+            const shipEnemy = document.getElementById('target-ship');
+
+            stopLaserAudio();
+            playAudio('audio-laser');
+            laserTimeout = setTimeout(() => stopLaserAudio(), 850);
+
+            laser.classList.remove('super-laser');
+            laser.style.height = '435px';
+            shipEnemy.classList.add('hit-flash');
+
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                laser.style.height = '0px';
+                shipEnemy.classList.remove('hit-flash');
+                applyStepToBoard();
+            }, 200);
+        }
+
+        function applyStepToBoard() {
+            const step = stepList[stepIdx];
+            const ans = step.expected;
+
+            if (step.kind === 'mul1') {
+                if (step.isLastRow1) {
+                    grid.p1 = padL(ans.toString() + grid.p1.trim());
+                } else {
+                    const c = Math.floor(ans / 10);
+                    const v = ans % 10;
+                    grid.p1 = padL(v.toString() + grid.p1.trim());
+                    if (c > 0) {
+                        const carryCol = GRID_COLS - 2 - step.colPos;
+                        grid.c1 = setChar(grid.c1, carryCol, c.toString());
+                    }
+                }
+            } else if (step.kind === 'zero') {
+                document.getElementById('row-carry1').classList.add('carry-dimmed');
+                document.getElementById('row-p2').style.display = 'flex';
+                grid.p2 = padL('0');
+            } else if (step.kind === 'mul2') {
+                if (step.isLastRow2) {
+                    grid.p2 = padL(ans.toString() + grid.p2.trim());
+                } else {
+                    const c = Math.floor(ans / 10);
+                    const v = ans % 10;
+                    grid.p2 = padL(v.toString() + grid.p2.trim());
+                    if (c > 0) {
+                        const carryCol = GRID_COLS - 2 - step.colPos;
+                        grid.c2 = setChar(grid.c2, carryCol, c.toString());
+                    }
+                }
+            } else if (step.kind === 'add') {
+                if (step.isLastAddCol) {
+                    grid.sum = padL(ans.toString() + grid.sum.trim());
+                } else {
+                    const c = Math.floor(ans / 10);
+                    const v = ans % 10;
+                    grid.sum = padL(v.toString() + grid.sum.trim());
+                    if (c > 0) {
+                        const nextCarryCol = GRID_COLS - 2 - step.addK;
+                        grid.addc = setChar(grid.addc, nextCarryCol, c.toString());
+                    }
+                }
+            }
+
+            renderRow('row-carry2', grid.c2);
+            renderRow('row-carry1', grid.c1);
+            renderRow('row-addcarry', grid.addc);
+            renderRow('row-p1', grid.p1);
+            renderRow('row-p2', grid.p2);
+            renderRow('row-sum', grid.sum);
+
+            stepIdx++;
+            if (stepIdx < stepList.length) {
+                loadCurrentStep();
+                inputLocked = false;
+            } else {
+                // Phase 1 Complete -> Launch Phase 2: DECIMAL WARP LOCK-ON!
+                enterDecimalWarpPhase();
+            }
+        }
+
+        // --- PHASE 2: DECIMAL WARP LOCK-ON ---
+        function enterDecimalWarpPhase() {
+            inWarpPhase = true;
+            currentJumps = 0;
+            rawProductStr = String(activeQ.finalInt);
+            inputLocked = false;
+
+            setActivePhase('ph-warp', 'active-warp');
+
+            // Light up decimal dots & decimal digits in top factors so students can count them!
+            renderFactorRow('row-num1', activeQ.num1Str, activeQ.dec1, true);
+            renderFactorRow('row-num2', activeQ.num2Str, activeQ.dec2, true);
+
+            // Dim carries and clean addition highlights
+            document.getElementById('row-carry1').classList.add('carry-dimmed');
+            document.getElementById('row-carry2').classList.add('carry-dimmed');
+            document.getElementById('row-addcarry').classList.add('carry-dimmed');
+            renderRow('row-p1', grid.p1);
+            renderRow('row-p2', grid.p2);
+
+            // Switch controls to Warp Targeting Panel
+            document.getElementById('phase1-actions').style.display = 'none';
+            document.getElementById('keypad-panel').style.display = 'none';
+            document.getElementById('phase2-actions').style.display = 'flex';
+            document.getElementById('warp-panel').style.display = 'flex';
+
+            const pEl = document.getElementById('step-prompt');
+            const boardEl = document.getElementById('math-problem-container');
+            pEl.innerText = 'DECIMAL WARP: Count the green digits after the dots, then jump the decimal point left!';
+            pEl.style.color = '#4affb0';
+            pEl.style.borderColor = '#4affb0';
+            boardEl.style.borderColor = '#4affb0';
+            boardEl.style.boxShadow = '0 14px 30px rgba(0, 0, 0, 0.75), 0 0 26px rgba(74, 255, 176, 0.55)';
+
+            renderWarpAnswer();
+        }
+
+        function jumpDecimal(delta) {
+            if (!inWarpPhase || inputLocked) return;
+            const maxJumps = Math.max(rawProductStr.length + 1, activeQ.totalDec + 1);
+            const next = currentJumps + delta;
+            if (next < 0 || next > maxJumps) return;
+
+            currentJumps = next;
+            renderWarpAnswer();
+        }
+
+        function renderWarpAnswer() {
+            document.getElementById('warp-jump-count').innerText = `JUMPS LEFT: ${currentJumps}`;
+
+            const targetRowId = (activeQ.mode === 'orbit') ? 'row-p1' : 'row-sum';
+            const rowEl = document.getElementById(targetRowId);
+
+            let html = '<div class="warp-answer-wrap">';
+
+            if (currentJumps === 0) {
+                for (const ch of rawProductStr) {
+                    html += `<span class="warp-digit">${ch}</span>`;
+                }
+                html += `<span class="warp-dot">.</span>`;
+            } else if (currentJumps < rawProductStr.length) {
+                const splitIdx = rawProductStr.length - currentJumps;
+                const leftPart = rawProductStr.slice(0, splitIdx);
+                const rightPart = rawProductStr.slice(splitIdx);
+
+                for (const ch of leftPart) html += `<span class="warp-digit">${ch}</span>`;
+                html += `<span class="warp-dot">.</span>`;
+                for (const ch of rightPart) html += `<span class="warp-digit">${ch}</span>`;
+            } else {
+                // Leading zero(s) automatically shown when jumping past leftmost digit
+                const extraZeros = currentJumps - rawProductStr.length;
+                html += `<span class="warp-digit lead-zero">0</span>`;
+                html += `<span class="warp-dot">.</span>`;
+                for (let z = 0; z < extraZeros; z++) {
+                    html += `<span class="warp-digit lead-zero">0</span>`;
+                }
+                for (const ch of rawProductStr) {
+                    html += `<span class="warp-digit">${ch}</span>`;
+                }
+            }
+
+            html += '</div>';
+            rowEl.innerHTML = html;
+        }
+
+        function checkDecimalJump() {
+            if (!inWarpPhase || inputLocked) return;
+
+            if (currentJumps === activeQ.totalDec) {
+                fireSuperLaserAndClearWave();
+            } else {
+                handleShieldHit();
+            }
+        }
+
+        function fireSuperLaserAndClearWave() {
+            const mySession = sessionId;
+            inputLocked = true;
+            currentWave++;
+            updateHUD();
+
+            const isFinalWave = (currentWave >= MAX_WAVES);
+            if (isFinalWave) {
+                stopTimer();
+            }
+
+            const laser = document.getElementById('laser-beam');
+            const shipEnemy = document.getElementById('target-ship');
+            const burst = document.getElementById('explosion-burst');
+            const pEl = document.getElementById('step-prompt');
+
+            stopLaserAudio();
+            playAudio('audio-laser');
+            laser.classList.add('super-laser');
+            laser.style.height = '435px';
+            shipEnemy.classList.add('hit-flash');
+
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                laser.style.height = '0px';
+                laser.classList.remove('super-laser');
+                shipEnemy.classList.remove('hit-flash');
+
+                if (isFinalWave) {
+                    // WAVE 3 WIN -> ALIEN SHIP EXPLODES COMPLETELY!
+                    shipEnemy.classList.add('exploded');
+                    burst.innerText = '💥';
+                    burst.classList.add('boom');
+                    playAudio('audio-explosion');
+
+                    pEl.innerText = '💥 DIRECT HIT! ALIEN SHIP DESTROYED! 💥';
+                    pEl.style.color = '#ffd700';
+                    pEl.style.borderColor = '#ffd700';
+                    showCallout('<div class="wave-clear-banner">💥 ALIEN SHIP DESTROYED! 💥</div>', 1750);
+                } else {
+                    // WAVE 1 or 2 WIN -> HEAVY DAMAGE, SHIP WARPS CLOSER FOR NEXT WAVE!
+                    shipEnemy.classList.add('warp-retreat');
+                    burst.innerText = '⚡';
+                    burst.classList.add('boom');
+                    playAudio('audio-explosion');
+
+                    const nextMsg = (currentWave === 1)
+                        ? '⚡ WAVE 1 HIT — ALIEN SHIP GROWING CLOSER! ⚡'
+                        : '🔥 WAVE 2 HIT — FINAL APPROACH! 🔥';
+
+                    pEl.innerText = nextMsg;
+                    pEl.style.color = '#4affb0';
+                    pEl.style.borderColor = '#4affb0';
+                    showCallout(`<div class="wave-clear-banner">${nextMsg}</div>`, 1650);
+                }
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    burst.classList.remove('boom');
+                    if (currentWave < MAX_WAVES) {
+                        loadNextWave();
+                    } else {
+                        winGame();
+                    }
+                }, 1850);
+            }, 300);
+        }
+
+        function winGame() {
+            stopTimer();
+            stopLaserAudio();
+            stopAudio('audio-theme');
+            hideCallout();
+
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'flex';
+
+            playAudio('audio-victory');
+
+            const key = BEST_KEYS[currentSector];
+            const prevBest = parseInt(localStorage.getItem(key), 10);
+            let isNewRecord = false;
+            let bestTime = elapsedSeconds;
+
+            if (isNaN(prevBest) || elapsedSeconds < prevBest) {
+                localStorage.setItem(key, elapsedSeconds);
+                isNewRecord = true;
+                bestTime = elapsedSeconds;
+            } else {
+                bestTime = prevBest;
+            }
+
+            const stars = Math.max(1, shields);
+            document.getElementById('win-sector-label').innerText = `${SECTOR_LABELS[currentSector]} • ALL 3 WAVES CLEARED`;
+            document.getElementById('stars-earned').innerText = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+            document.getElementById('win-time').innerText = formatTime(elapsedSeconds);
+            document.getElementById('win-best').innerText = formatTime(bestTime);
+            document.getElementById('win-shields').innerText = `${shields} / 3`;
+            document.getElementById('record-badge').style.display = isNewRecord ? 'inline-block' : 'none';
+
+            const nextBtn = document.getElementById('btn-next-sector');
+            if (currentSector === 'orbit') nextBtn.innerText = 'NEXT: NEBULA SECTOR ▶';
+            else if (currentSector === 'nebula') nextBtn.innerText = 'NEXT: BLACK HOLE SECTOR ▶';
+            else nextBtn.innerText = 'NEW BLACK HOLE MISSION ▶';
+
+            const anim = document.getElementById('celebration-anim');
+            const frames = ['astro_pose.png', 'astro_run.png', 'astro_jump.png'];
+            let frameIdx = 0;
+            anim.src = frames[0];
+            anim.style.transform = 'translateY(0px)';
+
+            clearInterval(loopAnim);
+            loopAnim = setInterval(() => {
+                frameIdx = (frameIdx + 1) % frames.length;
+                anim.src = frames[frameIdx];
+                anim.style.transform = (frameIdx === 2) ? 'translateY(-32px)' : 'translateY(0px)';
+            }, 420);
+
+            triggerCosmicCelebration();
+        }
+
+        function loseGame() {
+            stopTimer();
+            stopLaserAudio();
+            stopAudio('audio-theme');
+            hideCallout();
+
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('game-wrapper').classList.add('shields-down-filter');
+            document.getElementById('lose-screen').style.display = 'flex';
+        }
+
+        function triggerCosmicCelebration() {
+            clearParticles();
+            const symbols = ['⭐', '🚀', '✨', '🛸', '🪐'];
+            for (let i = 0; i < 60; i++) {
+                const p = document.createElement('div');
+                p.className = 'cosmic-particle';
+                p.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+                p.style.left = (Math.random() * 96) + 'vw';
+
+                const duration = Math.random() * 2.6 + 2.3;
+                const delay = Math.random() * 2.2;
+                p.style.animationDuration = duration + 's';
+                p.style.animationDelay = delay + 's';
+
+                document.body.appendChild(p);
+                const tid = setTimeout(() => p.remove(), (duration + delay) * 1000);
+                particleTimeouts.push(tid);
+            }
+        }
+
+        function resetToStart() {
+            sessionId++;
+            inputLocked = false;
+            inWarpPhase = false;
+            stopTimer();
+            stopLaserAudio();
+            stopAudio('audio-theme');
+            stopAudio('audio-victory');
+            clearInterval(loopAnim);
+            clearParticles();
+            hideCallout();
+
+            document.getElementById('game-wrapper').classList.remove('shields-down-filter');
+            document.getElementById('celebration-anim').style.transform = 'translateY(0px)';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+
+            refreshBestTimesUI();
+        }
+    </script>
+</body>
+</html>
