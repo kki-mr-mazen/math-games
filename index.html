@@ -221,13 +221,14 @@
             bottom: 10px;
             right: 12px;
             z-index: 4;
-            background: rgba(10, 6, 24, 0.84);
+            background: rgba(10, 6, 24, 0.88);
             border: 1.5px solid #ffd700;
             color: #ffd700;
             font-family: 'Orbitron', sans-serif;
             font-size: 11px;
             padding: 4px 9px;
             border-radius: 6px;
+            white-space: nowrap;
         }
 
         /* Card Body */
@@ -355,127 +356,187 @@
                 title: "Vice Decimal Rush",
                 file: "ViceDecimalRush.html",
                 topic: "ADD & SUBTRACT DECIMALS",
-                description: "Adding and subtracting decimals step by step with placeholder zeros, carrying, and borrowing.",
+                description: "Add and subtract decimals step by step with placeholder zeros, carrying, and borrowing to escape the roadblock.",
                 image: "vice_bg.png",
                 icon: "🏎️",
                 accent: "#ff2a85",
                 glow: "rgba(255, 42, 133, 0.4)",
                 highScoreKey: "viceDecimalRushHighScore",
+                bestTimeKeys: [],
                 isNew: true
             },
             {
                 title: "Decimal Pitfall",
                 file: "DecimalPitfall.html",
                 topic: "DECIMALS REVIEW",
-                description: "Reading, writing, comparing, rounding, and converting between decimals and fractions.",
+                description: "Compare, round, convert fractions, and multiply or divide decimals across 3 Jungle Trails or Endless Pitfall.",
                 image: "jungle_background.png",
                 icon: "🌴",
                 accent: "#4affb0",
                 glow: "rgba(74, 255, 176, 0.35)",
-                highScoreKey: "",
+                highScoreKey: "decimalPitfallHighScore",
+                bestTimeKeys: [
+                    "decimalPitfallBestJungle",
+                    "decimalPitfallBestRiver",
+                    "decimalPitfallBestTemple"
+                ],
                 isNew: false
             },
             {
                 title: "Cosmic Calculator",
                 file: "CosmicCalculator.html",
                 topic: "MULTIPLICATION",
-                description: "Practice the standard algorithm for multi-digit multiplication on a space mission.",
+                description: "Master the standard algorithm for multi-digit multiplication across 3 space sectors to destroy asteroid waves.",
                 image: "space_bg.jpg",
                 icon: "🚀",
                 accent: "#00f0ff",
                 glow: "rgba(0, 240, 255, 0.35)",
                 highScoreKey: "",
+                bestTimeKeys: [
+                    "cosmicCalcBestCadet",
+                    "cosmicCalcBestPilot",
+                    "cosmicCalcBestCommander"
+                ],
                 isNew: false
             },
             {
                 title: "Football Playmaker",
                 file: "FootballPlaymaker.html",
                 topic: "LONG DIVISION",
-                description: "Score goals by solving multi-digit long division problems step by step on the pitch.",
+                description: "Score 3 goals by solving multi-digit long division step by step across Youth, Pro, and Champions Leagues.",
                 image: "football_pitch.jpg",
                 icon: "⚽",
                 accent: "#39ff14",
                 glow: "rgba(57, 255, 20, 0.32)",
                 highScoreKey: "",
+                bestTimeKeys: [
+                    "footballPlaymakerBestYouth",
+                    "footballPlaymakerBestPro",
+                    "footballPlaymakerBestChampions"
+                ],
                 isNew: false
             },
             {
                 title: "The Digit Dojo",
                 file: "TheDigitDojo.html",
-                topic: "PLACE VALUE & NUMBERS",
-                description: "Train your place-value skills, powers of 10, and multi-digit number sense in the dojo.",
+                topic: "POWERS OF 10",
+                description: "Multiply and divide whole numbers by 10, 100, and 1,000 to build combo streaks across 3 Belt Trials.",
                 image: "stage.jpg",
                 icon: "🥋",
                 accent: "#ff9f1c",
                 glow: "rgba(255, 159, 28, 0.35)",
-                highScoreKey: "",
+                highScoreKey: "digitDojoHighScore",
+                bestTimeKeys: [],
                 isNew: false
             },
             {
                 title: "The Vault Cracker",
                 file: "TheVaultCracker.html",
                 topic: "NUMBER FORMS",
-                description: "Crack the safe by reading and writing numbers in standard form, word form, and expanded form.",
+                description: "Crack 5 locks by dialing whole numbers from word form and expanded form into standard form.",
                 image: "vault_bg.png",
                 icon: "🔐",
                 accent: "#ffd700",
                 glow: "rgba(255, 215, 0, 0.35)",
-                highScoreKey: "vaultCrackerHighScore",
+                highScoreKey: "",
+                bestTimeKeys: [
+                    "vaultCrackerBestEasy",
+                    "vaultCrackerBestMedium",
+                    "vaultCrackerBestHard"
+                ],
                 isNew: false
             }
         ];
 
-        const grid = document.getElementById("games-grid");
+        function formatTime(totalSec) {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+        }
 
-        GAMES.forEach(game => {
-            const card = document.createElement("a");
-            card.className = game.isNew ? "game-card is-new" : "game-card";
-            card.href = game.file;
-            card.style.setProperty("--accent", game.accent);
-            card.style.setProperty("--accent-glow", game.glow);
-
-            let scoreBadgeHTML = "";
+        function getRecordBadgeText(game) {
+            let bestScore = 0;
             if (game.highScoreKey) {
-                const best = parseInt(localStorage.getItem(game.highScoreKey), 10);
-                if (best > 0) {
-                    scoreBadgeHTML = `<span class="highscore-badge">BEST: ${best}</span>`;
-                }
+                const parsed = parseInt(localStorage.getItem(game.highScoreKey), 10);
+                if (!isNaN(parsed) && parsed > 0) bestScore = parsed;
             }
 
-            const newBadgeHTML = game.isNew
-                ? `<span class="new-banner">★ NEW GAME!</span>`
-                : "";
+            let bestTime = null;
+            if (Array.isArray(game.bestTimeKeys) && game.bestTimeKeys.length > 0) {
+                game.bestTimeKeys.forEach(key => {
+                    const sec = parseInt(localStorage.getItem(key), 10);
+                    if (!isNaN(sec) && sec >= 0) {
+                        if (bestTime === null || sec < bestTime) bestTime = sec;
+                    }
+                });
+            }
 
-            const imageHTML = game.image
-                ? `<img class="banner-img" src="${game.image}" alt="${game.title}" onerror="this.remove()">`
-                : "";
+            if (bestScore > 0 && bestTime !== null) {
+                return `BEST: ${bestScore.toLocaleString("en-US")} • ⏱ ${formatTime(bestTime)}`;
+            }
+            if (bestScore > 0) {
+                return `BEST: ${bestScore.toLocaleString("en-US")}`;
+            }
+            if (bestTime !== null) {
+                return `BEST: ⏱ ${formatTime(bestTime)}`;
+            }
+            return "";
+        }
 
-            card.innerHTML = `
-                ${newBadgeHTML}
-                <div class="card-banner">
-                    <span class="banner-icon">${game.icon}</span>
-                    ${imageHTML}
-                    <span class="topic-badge">${game.topic}</span>
-                    ${scoreBadgeHTML}
-                </div>
-                <div class="card-body">
-                    <h2 class="game-name">${game.title}</h2>
-                    <p class="game-desc">${game.description}</p>
-                    <span class="play-btn">PLAY GAME ▶</span>
-                </div>
+        function renderGames() {
+            const grid = document.getElementById("games-grid");
+            grid.innerHTML = "";
+
+            GAMES.forEach(game => {
+                const card = document.createElement("a");
+                card.className = game.isNew ? "game-card is-new" : "game-card";
+                card.href = game.file;
+                card.style.setProperty("--accent", game.accent);
+                card.style.setProperty("--accent-glow", game.glow);
+
+                const badgeText = getRecordBadgeText(game);
+                const scoreBadgeHTML = badgeText
+                    ? `<span class="highscore-badge">${badgeText}</span>`
+                    : "";
+
+                const newBadgeHTML = game.isNew
+                    ? `<span class="new-banner">★ NEW GAME!</span>`
+                    : "";
+
+                const imageHTML = game.image
+                    ? `<img class="banner-img" src="${game.image}" alt="${game.title}" onerror="this.remove()">`
+                    : "";
+
+                card.innerHTML = `
+                    ${newBadgeHTML}
+                    <div class="card-banner">
+                        <span class="banner-icon">${game.icon}</span>
+                        ${imageHTML}
+                        <span class="topic-badge">${game.topic}</span>
+                        ${scoreBadgeHTML}
+                    </div>
+                    <div class="card-body">
+                        <h2 class="game-name">${game.title}</h2>
+                        <p class="game-desc">${game.description}</p>
+                        <span class="play-btn">PLAY GAME ▶</span>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            const soonCard = document.createElement("div");
+            soonCard.className = "coming-soon-card";
+            soonCard.innerHTML = `
+                <div class="soon-icon">🎮</div>
+                <h2 class="soon-title">MORE GAMES<br>COMING SOON!</h2>
+                <p class="soon-desc">New Grade 5 math missions are under construction. Check back soon for the next challenge!</p>
             `;
+            grid.appendChild(soonCard);
+        }
 
-            grid.appendChild(card);
-        });
-
-        const soonCard = document.createElement("div");
-        soonCard.className = "coming-soon-card";
-        soonCard.innerHTML = `
-            <div class="soon-icon">🎮</div>
-            <h2 class="soon-title">MORE GAMES<br>COMING SOON!</h2>
-            <p class="soon-desc">New Grade 5 math missions are under construction. Check back soon for the next challenge!</p>
-        `;
-        grid.appendChild(soonCard);
+        // Re-render on load and when returning via Back / ← MATHSTATION so new records show right away
+        window.addEventListener("pageshow", renderGames);
     </script>
 </body>
 </html>
