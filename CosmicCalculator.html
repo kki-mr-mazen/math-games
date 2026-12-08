@@ -113,7 +113,7 @@
             justify-content: space-between;
             align-items: center;
             gap: 10px;
-            padding: 9px 16px;
+            padding: 8px 16px;
             background: rgba(10, 6, 26, 0.9);
             border-bottom: 3px solid rgba(0, 240, 255, 0.55);
             backdrop-filter: blur(5px);
@@ -188,7 +188,7 @@
             text-shadow: 0 0 8px rgba(74, 255, 176, 0.55);
         }
 
-        /* Ship Shields Indicator (Option A) */
+        /* Ship Shields Indicator */
         .shields-box {
             display: flex;
             align-items: center;
@@ -240,7 +240,7 @@
         /* Color-Coded Algorithm Phase Tracker */
         .phase-tracker {
             position: absolute;
-            top: 8px;
+            top: 6px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 15;
@@ -257,17 +257,17 @@
 
         .phase-step {
             font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 700;
-            letter-spacing: 0.8px;
-            padding: 3px 10px;
+            letter-spacing: 0.7px;
+            padding: 3px 9px;
             border-radius: 999px;
             color: rgba(255, 255, 255, 0.38);
             transition: all 0.22s ease;
         }
 
         .phase-arrow {
-            font-size: 11px;
+            font-size: 10px;
             color: rgba(255, 255, 255, 0.28);
         }
 
@@ -289,14 +289,14 @@
             box-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
         }
 
-        /* Central Standard Algorithm Board */
+        /* Central Standard Algorithm Board (7 Aligned Columns) */
         #math-problem-container {
             position: absolute;
-            top: 44px;
+            top: 38px;
             left: 50%;
             transform: translateX(-50%);
             background: rgba(8, 6, 22, 0.92);
-            padding: 10px 26px 12px;
+            padding: 8px 22px 10px;
             border-radius: 14px;
             border: 3px solid #00f0ff;
             box-shadow: 0 14px 30px rgba(0, 0, 0, 0.75), 0 0 22px rgba(0, 240, 255, 0.3);
@@ -305,33 +305,38 @@
             flex-direction: column;
             align-items: flex-end;
             font-family: 'Orbitron', monospace;
-            font-size: 26px;
+            font-size: 24px;
             font-weight: 900;
-            line-height: 1.25;
+            line-height: 1.2;
             backdrop-filter: blur(5px);
             transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         .math-row {
             white-space: nowrap;
+            display: flex;
         }
 
         .math-span {
-            display: inline-block;
-            width: 28px;
-            text-align: center;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 29px;
+            border-radius: 5px;
+            transition: background 0.2s, color 0.2s, box-shadow 0.2s;
         }
 
-        .carry-row {
-            font-size: 16px;
-            line-height: 1.15;
-            min-height: 19px;
-            transition: opacity 0.25s ease;
+        .carry-row .math-span {
+            height: 18px;
+            font-size: 14px;
+            line-height: 1;
         }
 
         #row-carry1 { color: #00f0ff; }
         #row-carry2 { color: #ff9ff3; }
-        .carry-dimmed { opacity: 0.28; }
+        #row-addcarry { color: #ffd700; display: none; }
+        .carry-dimmed { opacity: 0.25; }
 
         .cyan-text { color: #00f0ff; }
         .magenta-text { color: #ff9ff3; }
@@ -339,15 +344,21 @@
 
         #row-num2 {
             color: #ffffff;
-            border-bottom: 3.5px solid #ffffff;
+            border-bottom: 3px solid #ffffff;
             padding-bottom: 2px;
-            margin-bottom: 3px;
+            margin-bottom: 2px;
         }
 
         #row-sum {
-            border-top: 3.5px solid #ffffff;
+            border-top: 3px solid #ffffff;
             padding-top: 2px;
-            margin-top: 3px;
+            margin-top: 2px;
+        }
+
+        /* Active Column Spotlight During Step-by-Step Addition */
+        .add-col-active {
+            background: rgba(255, 215, 0, 0.22);
+            box-shadow: inset 0 0 0 1.5px #ffd700, 0 0 10px rgba(255, 215, 0, 0.55);
         }
 
         /* Target Asteroid & Explosion */
@@ -393,10 +404,10 @@
         /* Spaceship & Laser Beam */
         #spaceship {
             position: absolute;
-            bottom: 8px;
+            bottom: 6px;
             left: 50%;
-            width: 168px;
-            max-height: 148px;
+            width: 152px;
+            max-height: 132px;
             height: auto;
             object-fit: contain;
             z-index: 7;
@@ -406,7 +417,7 @@
 
         #laser-beam {
             position: absolute;
-            bottom: 92px;
+            bottom: 84px;
             left: 50%;
             width: 8px;
             height: 0;
@@ -477,7 +488,7 @@
             min-height: 54px;
             display: flex;
             align-items: center;
-            font-size: 17px;
+            font-size: 16.5px;
             font-weight: 700;
             text-align: left;
             line-height: 1.35;
@@ -946,7 +957,7 @@
                 <div class="briefing-steps">
                     <div class="brief-item">
                         <strong>1. STEP-BY-STEP ALGORITHM</strong>
-                        Multiply one place value at a time. Watch your color-coded <b>carries</b> and <b>placeholder 0</b>!
+                        Multiply one place value at a time, then add partial products <b>column by column</b>!
                     </div>
                     <div class="brief-item">
                         <strong>2. LOCK &amp; FIRE LASERS</strong>
@@ -998,7 +1009,7 @@
                 <div class="hud-group">
                     <div class="timer-box" id="timer-display">⏱ 00:00</div>
 
-                    <!-- Option A: 3 Ship Shields -->
+                    <!-- 3 Ship Shields -->
                     <div class="shields-box" id="shields-display" title="Ship Shields Remaining">
                         <span class="shield-pip">🛡️</span>
                         <span class="shield-pip">🛡️</span>
@@ -1014,12 +1025,13 @@
                 <!-- Dynamic Phase Tracker -->
                 <div class="phase-tracker" id="phase-tracker"></div>
 
-                <!-- Central Standard Algorithm Board -->
+                <!-- Central Standard Algorithm Board (7 Aligned Columns) -->
                 <div id="math-problem-container">
                     <div id="row-carry2" class="math-row carry-row"></div>
                     <div id="row-carry1" class="math-row carry-row"></div>
                     <div id="row-num1" class="math-row" style="color: #ffffff;"></div>
                     <div id="row-num2" class="math-row"></div>
+                    <div id="row-addcarry" class="math-row carry-row"></div>
                     <div id="row-p1" class="math-row cyan-text"></div>
                     <div id="row-p2" class="math-row magenta-text" style="display:none;"></div>
                     <div id="row-sum" class="math-row gold-text" style="display:none;"></div>
@@ -1101,7 +1113,7 @@
                 <h2 class="lose-title">SHIELDS DOWN!</h2>
                 <p class="lose-desc">
                     All 3 ship shields were depleted by missed coordinates.<br>
-                    Double-check your carries and placeholder <b>0</b>, use <b>HINT</b> when needed, and relaunch!
+                    Double-check your carries, addition columns, and placeholder <b>0</b>, and relaunch!
                 </p>
                 <div class="end-actions">
                     <button class="menu-btn" style="background:linear-gradient(90deg,#ff2a55,#ff7b00);" onclick="startGame(currentSector)">RETRY MISSION ↺</button>
@@ -1113,6 +1125,8 @@
 
     <script>
         const MAX_WAVES = 3;
+        const GRID_COLS = 7;
+
         const BEST_KEYS = {
             cadet: 'cosmicCalcBestCadet',
             pilot: 'cosmicCalcBestPilot',
@@ -1128,7 +1142,8 @@
         let currentWave = 0;
         let questions = [];
         let activeQ = null;
-        let currentStep = 1;
+        let stepList = [];
+        let stepIdx = 0;
         let shields = 3;
 
         let isTargetRight = false;
@@ -1143,12 +1158,14 @@
         let calloutTimeout = null;
         let particleTimeouts = [];
 
+        // 7-Column Grid State (indices 0..6, rightmost is 6)
         let grid = {
-            c2: '      ',
-            c1: '      ',
-            p1: '      ',
-            p2: '      ',
-            sum: '      '
+            c2: '       ',
+            c1: '       ',
+            addc: '       ',
+            p1: '       ',
+            p2: '       ',
+            sum: '       '
         };
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -1282,17 +1299,25 @@
         }
 
         function setChar(str, idx, char) {
+            if (idx < 0 || idx >= str.length) return str;
             return str.substring(0, idx) + char + str.substring(idx + 1);
         }
 
         function padL(str) {
-            return str.padStart(6, ' ');
+            return str.padStart(GRID_COLS, ' ');
         }
 
-        function renderRow(elementId, str) {
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Render standard 7-column row with optional active addition column spotlight
+        function renderRow(elementId, str, highlightColIdx = -1) {
             let html = '';
-            for (const ch of str) {
-                html += `<span class="math-span">${ch === ' ' ? '&nbsp;' : ch}</span>`;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                const cls = (i === highlightColIdx) ? 'math-span add-col-active' : 'math-span';
+                html += `<span class="${cls}">${ch === ' ' ? '&nbsp;' : ch}</span>`;
             }
             document.getElementById(elementId).innerHTML = html;
         }
@@ -1304,7 +1329,7 @@
                 input.value = '';
             } else if (val === 'B') {
                 input.value = input.value.slice(0, -1);
-            } else if (input.value.length < 6) {
+            } else if (input.value.length < 4) {
                 input.value += val;
             }
         }
@@ -1313,36 +1338,178 @@
             const generated = [];
             for (let i = 0; i < MAX_WAVES; i++) {
                 if (sector === 'cadet') {
-                    // 3-digit × 1-digit (ABC × D)
+                    // 3-digit × 1-digit
                     generated.push({
                         mode: 'cadet',
-                        A: Math.floor(Math.random() * 9) + 1,
-                        B: Math.floor(Math.random() * 10),
-                        C: Math.floor(Math.random() * 10),
-                        D: Math.floor(Math.random() * 8) + 2
+                        topDigits: [randInt(1, 9), randInt(0, 9), randInt(0, 9)],
+                        botDigits: [randInt(2, 9)]
                     });
                 } else if (sector === 'pilot') {
-                    // 2-digit × 2-digit (AB × CD)
+                    // 2-digit × 2-digit
                     generated.push({
                         mode: 'pilot',
-                        A: Math.floor(Math.random() * 9) + 1,
-                        B: Math.floor(Math.random() * 10),
-                        C: Math.floor(Math.random() * 8) + 2,
-                        D: Math.floor(Math.random() * 8) + 2
+                        topDigits: [randInt(1, 9), randInt(0, 9)],
+                        botDigits: [randInt(2, 9), randInt(2, 9)]
                     });
                 } else {
-                    // 3-digit × 2-digit (ABC × DE)
+                    // 3-digit × 2-digit
                     generated.push({
                         mode: 'commander',
-                        A: Math.floor(Math.random() * 9) + 1,
-                        B: Math.floor(Math.random() * 10),
-                        C: Math.floor(Math.random() * 10),
-                        D: Math.floor(Math.random() * 8) + 2,
-                        E: Math.floor(Math.random() * 8) + 2
+                        topDigits: [randInt(1, 9), randInt(0, 9), randInt(0, 9)],
+                        botDigits: [randInt(2, 9), randInt(2, 9)]
                     });
                 }
             }
             return generated;
+        }
+
+        // Builds full step list including Step-by-Step Column Addition for Pilot & Commander
+        function buildStepsForQuestion(q) {
+            const steps = [];
+            const topNum = parseInt(q.topDigits.join(''), 10);
+
+            if (q.mode === 'cadet') {
+                const [A, B, C] = q.topDigits;
+                const [D] = q.botDigits;
+
+                const s1 = C * D;
+                const c1 = Math.floor(s1 / 10);
+                const s2 = B * D + c1;
+                const c2 = Math.floor(s2 / 10);
+                const s3 = A * D + c2;
+
+                steps.push({
+                    kind: 'mul1', colPos: 0, expected: s1, phaseId: 'ph-ones', phaseCls: 'active-cyan', color: '#00f0ff',
+                    prompt: `ONES: Multiply the ones digit (${C} × ${D}).`,
+                    hint: `💡 Hint: ${C} × ${D} = ?`
+                });
+                steps.push({
+                    kind: 'mul1', colPos: 1, expected: s2, phaseId: 'ph-tens', phaseCls: 'active-cyan', color: '#00f0ff',
+                    prompt: c1 > 0 ? `TENS: Multiply tens (${B} × ${D}) + carry (${c1}).` : `TENS: Multiply tens (${B} × ${D}).`,
+                    hint: `💡 Hint: ${B} × ${D} = ${B * D}${c1 > 0 ? `, then + ${c1} = ?` : '.'}`
+                });
+                steps.push({
+                    kind: 'mul1', colPos: 2, isLastRow1: true, expected: s3, phaseId: 'ph-hundreds', phaseCls: 'active-gold', color: '#ffd700',
+                    prompt: c2 > 0 ? `HUNDREDS: Multiply hundreds (${A} × ${D}) + carry (${c2}).` : `HUNDREDS: Multiply hundreds (${A} × ${D}).`,
+                    hint: `💡 Hint: ${A} × ${D} = ${A * D}${c2 > 0 ? `, then + ${c2} = ?` : '.'}`
+                });
+
+                return steps;
+            }
+
+            // 2-Digit Multiplier (Pilot: 2×2, Commander: 3×2)
+            const [bTens, bOnes] = q.botDigits;
+            const nTop = q.topDigits.length;
+
+            // Row 1 Multiplication (× bOnes)
+            let carry = 0;
+            for (let i = 0; i < nTop; i++) {
+                const tDigit = q.topDigits[nTop - 1 - i];
+                const prod = tDigit * bOnes;
+                const ans = prod + carry;
+                const isLast = (i === nTop - 1);
+
+                steps.push({
+                    kind: 'mul1',
+                    colPos: i,
+                    isLastRow1: isLast,
+                    expected: ans,
+                    phaseId: 'ph-row1',
+                    phaseCls: 'active-cyan',
+                    color: '#00f0ff',
+                    prompt: carry > 0
+                        ? `ONES ROW: (${tDigit} × ${bOnes}) + carry ${carry} = ?`
+                        : `ONES ROW: ${tDigit} × ${bOnes} = ?`,
+                    hint: `💡 Hint: ${tDigit} × ${bOnes} = ${prod}${carry > 0 ? `, then + carry ${carry} = ?` : '.'}`
+                });
+                carry = Math.floor(ans / 10);
+            }
+
+            // Placeholder Zero Step
+            steps.push({
+                kind: 'zero',
+                expected: 0,
+                phaseId: 'ph-zero',
+                phaseCls: 'active-magenta',
+                color: '#ff9ff3',
+                prompt: 'TENS ROW: Moving to the tens place — type the placeholder 0!',
+                hint: '💡 Hint: Always place a 0 in the ones column before multiplying by tens. Type 0!'
+            });
+
+            // Row 2 Multiplication (× bTens)
+            carry = 0;
+            for (let i = 0; i < nTop; i++) {
+                const tDigit = q.topDigits[nTop - 1 - i];
+                const prod = tDigit * bTens;
+                const ans = prod + carry;
+                const isLast = (i === nTop - 1);
+
+                steps.push({
+                    kind: 'mul2',
+                    colPos: i,
+                    isLastRow2: isLast,
+                    expected: ans,
+                    phaseId: 'ph-row2',
+                    phaseCls: 'active-magenta',
+                    color: '#ff9ff3',
+                    prompt: carry > 0
+                        ? `TENS ROW: (${tDigit} × ${bTens}) + magenta carry ${carry} = ?`
+                        : `TENS ROW: ${tDigit} × ${bTens} = ?`,
+                    hint: `💡 Hint: ${tDigit} × ${bTens} = ${prod}${carry > 0 ? `, then + ${carry} = ?` : '.'}`
+                });
+                carry = Math.floor(ans / 10);
+            }
+
+            // Step-by-Step Column Addition (Right-to-Left)
+            const p1Val = topNum * bOnes;
+            const p2Val = topNum * bTens * 10;
+            const p1Str = String(p1Val);
+            const p2Str = String(p2Val);
+            const maxAddCols = Math.max(p1Str.length, p2Str.length);
+            const colNames = ['ONES', 'TENS', 'HUNDREDS', 'THOUSANDS', 'TEN-THOUSANDS', 'HUNDRED-THOUSANDS'];
+            let addCarry = 0;
+
+            for (let k = 0; k < maxAddCols; k++) {
+                const hasD1 = k < p1Str.length;
+                const hasD2 = k < p2Str.length;
+                const d1 = hasD1 ? parseInt(p1Str[p1Str.length - 1 - k], 10) : 0;
+                const d2 = hasD2 ? parseInt(p2Str[p2Str.length - 1 - k], 10) : 0;
+                const colSum = d1 + d2 + addCarry;
+                const isLastCol = (k === maxAddCols - 1);
+                const gridColIdx = GRID_COLS - 1 - k;
+                const cName = colNames[k] || `COL ${k + 1}`;
+
+                const parts = [];
+                if (hasD1) parts.push(d1);
+                if (hasD2) parts.push(d2);
+                if (addCarry > 0) parts.push(`${addCarry} (carry)`);
+                const expr = parts.join(' + ');
+
+                const promptText = parts.length === 1
+                    ? `ADD ${cName}: Bring down ${parts[0]} = ?`
+                    : `ADD ${cName}: ${expr} = ?`;
+
+                const hintText = isLastCol || colSum < 10
+                    ? `💡 Hint: Add the glowing gold column: ${expr} = ?`
+                    : `💡 Hint: Add the glowing gold column: ${expr} = ? (Type the full 2-digit sum — the 1 carries up!)`;
+
+                steps.push({
+                    kind: 'add',
+                    addK: k,
+                    gridColIdx,
+                    isLastAddCol: isLastCol,
+                    expected: colSum,
+                    phaseId: 'ph-sum',
+                    phaseCls: 'active-gold',
+                    color: '#ffd700',
+                    prompt: promptText,
+                    hint: hintText
+                });
+
+                addCarry = Math.floor(colSum / 10);
+            }
+
+            return steps;
         }
 
         function buildPhaseTracker(sector) {
@@ -1363,7 +1530,7 @@
                     <span class="phase-arrow">➔</span>
                     <span class="phase-step" id="ph-row2">TENS ROW</span>
                     <span class="phase-arrow">➔</span>
-                    <span class="phase-step" id="ph-sum">ADD TOTAL</span>
+                    <span class="phase-step" id="ph-sum">ADD STEP-BY-STEP</span>
                 `;
             }
         }
@@ -1392,7 +1559,6 @@
             stopLaserAudio();
             stopAudio('audio-victory');
 
-            // Preload 3-frame astronaut celebration
             ['astro_pose.png', 'astro_run.png', 'astro_jump.png'].forEach(src => {
                 const img = new Image();
                 img.src = src;
@@ -1468,203 +1634,78 @@
             updateArenaPositions();
 
             activeQ = questions[currentWave];
-            currentStep = 1;
+            stepList = buildStepsForQuestion(activeQ);
+            stepIdx = 0;
             inputLocked = false;
 
-            grid.c2 = '      ';
-            grid.c1 = '      ';
-            grid.p1 = '      ';
-            grid.p2 = '      ';
-            grid.sum = '      ';
+            grid.c2 = '       ';
+            grid.c1 = '       ';
+            grid.addc = '       ';
+            grid.p1 = '       ';
+            grid.p2 = '       ';
+            grid.sum = '       ';
 
             document.getElementById('row-carry1').classList.remove('carry-dimmed');
+            document.getElementById('row-carry2').classList.remove('carry-dimmed');
+            document.getElementById('row-addcarry').style.display = 'none';
             document.getElementById('row-p2').style.display = 'none';
             document.getElementById('row-sum').style.display = 'none';
 
-            let num1Str, num2Str;
-            if (activeQ.mode === 'cadet') {
-                num1Str = padL(`${activeQ.A}${activeQ.B}${activeQ.C}`);
-                num2Str = `  ×  ${activeQ.D}`;
-            } else if (activeQ.mode === 'pilot') {
-                num1Str = padL(`${activeQ.A}${activeQ.B}`);
-                num2Str = `  × ${activeQ.C}${activeQ.D}`;
-            } else {
-                num1Str = padL(`${activeQ.A}${activeQ.B}${activeQ.C}`);
-                num2Str = `  × ${activeQ.D}${activeQ.E}`;
-            }
+            const num1Str = padL(activeQ.topDigits.join(''));
+            const num2Str = activeQ.botDigits.length === 1
+                ? `   ×  ${activeQ.botDigits[0]}`
+                : `   × ${activeQ.botDigits.join('')}`;
 
             renderRow('row-carry2', grid.c2);
             renderRow('row-carry1', grid.c1);
             renderRow('row-num1', num1Str);
             renderRow('row-num2', num2Str);
+            renderRow('row-addcarry', grid.addc);
             renderRow('row-p1', grid.p1);
             renderRow('row-p2', grid.p2);
             renderRow('row-sum', grid.sum);
 
             updateHUD();
-            loadStepPrompt();
+            loadCurrentStep();
         }
 
-        function loadStepPrompt() {
+        function loadCurrentStep() {
+            const step = stepList[stepIdx];
             const pEl = document.getElementById('step-prompt');
             const inputEl = document.getElementById('player-input');
             const boardEl = document.getElementById('math-problem-container');
             inputEl.value = '';
 
-            let promptText = '';
-            let hintText = '';
-            let expected = 0;
-            let color = '#00f0ff';
+            setActivePhase(step.phaseId, step.phaseCls);
 
-            if (activeQ.mode === 'cadet') {
-                const c1 = Math.floor((activeQ.C * activeQ.D) / 10);
-                const step2Ans = activeQ.B * activeQ.D + c1;
-                const c2 = Math.floor(step2Ans / 10);
+            // Spotlight active addition column during Step-by-Step Addition
+            if (step.kind === 'add') {
+                document.getElementById('row-carry1').classList.add('carry-dimmed');
+                document.getElementById('row-carry2').classList.add('carry-dimmed');
+                document.getElementById('row-addcarry').style.display = 'flex';
+                document.getElementById('row-sum').style.display = 'flex';
 
-                if (currentStep === 1) {
-                    promptText = `ONES: Multiply the ones digit (${activeQ.C} × ${activeQ.D}).`;
-                    hintText = `💡 Hint: ${activeQ.C} × ${activeQ.D} = ?`;
-                    expected = activeQ.C * activeQ.D;
-                    color = '#00f0ff';
-                    setActivePhase('ph-ones', 'active-cyan');
-                } else if (currentStep === 2) {
-                    promptText = `TENS: Multiply tens (${activeQ.B} × ${activeQ.D}) and add carry (${c1}).`;
-                    hintText = `💡 Hint: ${activeQ.B} × ${activeQ.D} = ${activeQ.B * activeQ.D}, then + ${c1} = ?`;
-                    expected = step2Ans;
-                    color = '#00f0ff';
-                    setActivePhase('ph-tens', 'active-cyan');
-                } else if (currentStep === 3) {
-                    promptText = `HUNDREDS: Multiply hundreds (${activeQ.A} × ${activeQ.D}) and add carry (${c2}).`;
-                    hintText = `💡 Hint: ${activeQ.A} × ${activeQ.D} = ${activeQ.A * activeQ.D}, then + ${c2} = ?`;
-                    expected = activeQ.A * activeQ.D + c2;
-                    color = '#ffd700';
-                    setActivePhase('ph-hundreds', 'active-gold');
+                if (grid.p2[0] === ' ') {
+                    grid.p2 = setChar(grid.p2, 0, '+');
                 }
-            } else if (activeQ.mode === 'pilot') {
-                const topNum = activeQ.A * 10 + activeQ.B;
-                const c1 = Math.floor((activeQ.B * activeQ.D) / 10);
-                const c2 = Math.floor((activeQ.B * activeQ.C) / 10);
-
-                if (currentStep === 1) {
-                    promptText = `ONES ROW: Multiply ones × ones (${activeQ.B} × ${activeQ.D}).`;
-                    hintText = `💡 Hint: ${activeQ.B} × ${activeQ.D} = ?`;
-                    expected = activeQ.B * activeQ.D;
-                    color = '#00f0ff';
-                    setActivePhase('ph-row1', 'active-cyan');
-                } else if (currentStep === 2) {
-                    promptText = `ONES ROW: Multiply (${activeQ.A} × ${activeQ.D}) and add carry (${c1}).`;
-                    hintText = `💡 Hint: ${activeQ.A} × ${activeQ.D} = ${activeQ.A * activeQ.D}, then + ${c1} = ?`;
-                    expected = activeQ.A * activeQ.D + c1;
-                    color = '#00f0ff';
-                    setActivePhase('ph-row1', 'active-cyan');
-                } else if (currentStep === 3) {
-                    promptText = `TENS ROW: Moving to the tens place — type the placeholder!`;
-                    hintText = `💡 Hint: Always place a 0 in the ones column before multiplying by tens. Type 0!`;
-                    expected = 0;
-                    color = '#ff9ff3';
-                    setActivePhase('ph-zero', 'active-magenta');
-                } else if (currentStep === 4) {
-                    promptText = `TENS ROW: Multiply top ones × bottom tens (${activeQ.B} × ${activeQ.C}).`;
-                    hintText = `💡 Hint: ${activeQ.B} × ${activeQ.C} = ?`;
-                    expected = activeQ.B * activeQ.C;
-                    color = '#ff9ff3';
-                    setActivePhase('ph-row2', 'active-magenta');
-                } else if (currentStep === 5) {
-                    promptText = `TENS ROW: Multiply (${activeQ.A} × ${activeQ.C}) and add magenta carry (${c2}).`;
-                    hintText = `💡 Hint: ${activeQ.A} × ${activeQ.C} = ${activeQ.A * activeQ.C}, then + ${c2} = ?`;
-                    expected = activeQ.A * activeQ.C + c2;
-                    color = '#ff9ff3';
-                    setActivePhase('ph-row2', 'active-magenta');
-                } else if (currentStep === 6) {
-                    const p1 = topNum * activeQ.D;
-                    const p2 = topNum * activeQ.C * 10;
-                    promptText = `ADD TOTAL: Add both partial products (${p1.toLocaleString()} + ${p2.toLocaleString()}).`;
-                    hintText = `💡 Hint: Add column by column from right to left: ${p1} + ${p2} = ?`;
-                    expected = p1 + p2;
-                    color = '#ffd700';
-                    setActivePhase('ph-sum', 'active-gold');
-                }
-            } else {
-                // Commander Sector: 3-digit × 2-digit (ABC × DE, 8 steps)
-                const topNum = activeQ.A * 100 + activeQ.B * 10 + activeQ.C;
-                const r1c1 = Math.floor((activeQ.C * activeQ.E) / 10);
-                const r1s2 = activeQ.B * activeQ.E + r1c1;
-                const r1c2 = Math.floor(r1s2 / 10);
-
-                const r2c1 = Math.floor((activeQ.C * activeQ.D) / 10);
-                const r2s2 = activeQ.B * activeQ.D + r2c1;
-                const r2c2 = Math.floor(r2s2 / 10);
-
-                if (currentStep === 1) {
-                    promptText = `ONES ROW: Multiply ones (${activeQ.C} × ${activeQ.E}).`;
-                    hintText = `💡 Hint: ${activeQ.C} × ${activeQ.E} = ?`;
-                    expected = activeQ.C * activeQ.E;
-                    color = '#00f0ff';
-                    setActivePhase('ph-row1', 'active-cyan');
-                } else if (currentStep === 2) {
-                    promptText = `ONES ROW: Multiply tens (${activeQ.B} × ${activeQ.E}) + carry (${r1c1}).`;
-                    hintText = `💡 Hint: ${activeQ.B} × ${activeQ.E} = ${activeQ.B * activeQ.E}, then + ${r1c1} = ?`;
-                    expected = r1s2;
-                    color = '#00f0ff';
-                    setActivePhase('ph-row1', 'active-cyan');
-                } else if (currentStep === 3) {
-                    promptText = `ONES ROW: Multiply hundreds (${activeQ.A} × ${activeQ.E}) + carry (${r1c2}).`;
-                    hintText = `💡 Hint: ${activeQ.A} × ${activeQ.E} = ${activeQ.A * activeQ.E}, then + ${r1c2} = ?`;
-                    expected = activeQ.A * activeQ.E + r1c2;
-                    color = '#00f0ff';
-                    setActivePhase('ph-row1', 'active-cyan');
-                } else if (currentStep === 4) {
-                    promptText = `TENS ROW: Moving to the tens place — type the placeholder!`;
-                    hintText = `💡 Hint: Always start the tens row with a 0 placeholder. Type 0!`;
-                    expected = 0;
-                    color = '#ff9ff3';
-                    setActivePhase('ph-zero', 'active-magenta');
-                } else if (currentStep === 5) {
-                    promptText = `TENS ROW: Multiply (${activeQ.C} × ${activeQ.D}).`;
-                    hintText = `💡 Hint: ${activeQ.C} × ${activeQ.D} = ?`;
-                    expected = activeQ.C * activeQ.D;
-                    color = '#ff9ff3';
-                    setActivePhase('ph-row2', 'active-magenta');
-                } else if (currentStep === 6) {
-                    promptText = `TENS ROW: Multiply (${activeQ.B} × ${activeQ.D}) + magenta carry (${r2c1}).`;
-                    hintText = `💡 Hint: ${activeQ.B} × ${activeQ.D} = ${activeQ.B * activeQ.D}, then + ${r2c1} = ?`;
-                    expected = r2s2;
-                    color = '#ff9ff3';
-                    setActivePhase('ph-row2', 'active-magenta');
-                } else if (currentStep === 7) {
-                    promptText = `TENS ROW: Multiply (${activeQ.A} × ${activeQ.D}) + magenta carry (${r2c2}).`;
-                    hintText = `💡 Hint: ${activeQ.A} × ${activeQ.D} = ${activeQ.A * activeQ.D}, then + ${r2c2} = ?`;
-                    expected = activeQ.A * activeQ.D + r2c2;
-                    color = '#ff9ff3';
-                    setActivePhase('ph-row2', 'active-magenta');
-                } else if (currentStep === 8) {
-                    const p1 = topNum * activeQ.E;
-                    const p2 = topNum * activeQ.D * 10;
-                    promptText = `ADD TOTAL: Add both partial products (${p1.toLocaleString()} + ${p2.toLocaleString()}).`;
-                    hintText = `💡 Hint: Add column by column from right to left: ${p1} + ${p2} = ?`;
-                    expected = p1 + p2;
-                    color = '#ffd700';
-                    setActivePhase('ph-sum', 'active-gold');
-                }
+                renderRow('row-addcarry', grid.addc, step.gridColIdx);
+                renderRow('row-p1', grid.p1, step.gridColIdx);
+                renderRow('row-p2', grid.p2, step.gridColIdx);
+                renderRow('row-sum', grid.sum);
             }
 
-            activeQ.expected = expected;
-            activeQ.hint = hintText;
-            activeQ.currentPrompt = promptText;
-            activeQ.currentColor = color;
-
-            pEl.innerText = promptText;
-            pEl.style.color = color;
-            pEl.style.borderColor = color;
-            inputEl.style.borderColor = color;
-            boardEl.style.borderColor = color;
-            boardEl.style.boxShadow = `0 14px 30px rgba(0, 0, 0, 0.75), 0 0 22px ${color}55`;
+            pEl.innerText = step.prompt;
+            pEl.style.color = step.color;
+            pEl.style.borderColor = step.color;
+            inputEl.style.borderColor = step.color;
+            boardEl.style.borderColor = step.color;
+            boardEl.style.boxShadow = `0 14px 30px rgba(0, 0, 0, 0.75), 0 0 22px ${step.color}55`;
         }
 
         function showHint() {
-            if (inputLocked || !activeQ) return;
+            if (inputLocked || !stepList[stepIdx]) return;
             const pEl = document.getElementById('step-prompt');
-            pEl.innerText = activeQ.hint;
+            pEl.innerText = stepList[stepIdx].hint;
             pEl.style.color = '#ffd700';
             pEl.style.borderColor = '#ffd700';
         }
@@ -1675,7 +1716,7 @@
             if (val === '') return;
 
             const userInput = parseInt(val, 10);
-            if (userInput === activeQ.expected) {
+            if (userInput === stepList[stepIdx].expected) {
                 fireLaserAndUpdate();
             } else {
                 handleShieldHit();
@@ -1714,15 +1755,16 @@
                     loseGame();
                 }, 900);
             } else {
+                const curStep = stepList[stepIdx];
                 pEl.innerText = `❌ SHIELD HIT! (${shields} shield${shields === 1 ? '' : 's'} left) — Recalculate or tap HINT!`;
                 pEl.style.color = '#ff5c77';
                 pEl.style.borderColor = '#ff3b5c';
 
                 setTimeout(() => {
                     if (mySession !== sessionId) return;
-                    pEl.innerText = activeQ.currentPrompt;
-                    pEl.style.color = activeQ.currentColor;
-                    pEl.style.borderColor = activeQ.currentColor;
+                    pEl.innerText = curStep.prompt;
+                    pEl.style.color = curStep.color;
+                    pEl.style.borderColor = curStep.color;
                 }, 1250);
             }
         }
@@ -1738,105 +1780,75 @@
             playAudio('audio-laser');
             laserTimeout = setTimeout(() => stopLaserAudio(), 900);
 
-            laser.style.height = '415px';
+            laser.style.height = '430px';
             ast.style.transform = 'scale(0.84) rotate(12deg) brightness(220%)';
 
             setTimeout(() => {
                 if (mySession !== sessionId) return;
                 laser.style.height = '0px';
                 ast.style.transform = 'scale(1) rotate(0deg) brightness(100%)';
-                updateGridLogic();
+                applyStepToBoard();
             }, 210);
         }
 
-        function updateGridLogic() {
+        function applyStepToBoard() {
             const mySession = sessionId;
-            const ans = activeQ.expected;
+            const step = stepList[stepIdx];
+            const ans = step.expected;
 
-            if (activeQ.mode === 'cadet') {
-                if (currentStep === 1) {
-                    const c = Math.floor(ans / 10);
-                    const v = ans % 10;
-                    grid.p1 = padL(v.toString());
-                    if (c > 0) grid.c1 = setChar(grid.c1, 4, c.toString());
-                } else if (currentStep === 2) {
+            if (step.kind === 'mul1') {
+                if (step.isLastRow1) {
+                    grid.p1 = padL(ans.toString() + grid.p1.trim());
+                } else {
                     const c = Math.floor(ans / 10);
                     const v = ans % 10;
                     grid.p1 = padL(v.toString() + grid.p1.trim());
-                    if (c > 0) grid.c1 = setChar(grid.c1, 3, c.toString());
-                } else if (currentStep === 3) {
-                    grid.p1 = padL(ans.toString() + grid.p1.trim());
+                    if (c > 0) {
+                        const carryCol = GRID_COLS - 2 - step.colPos;
+                        grid.c1 = setChar(grid.c1, carryCol, c.toString());
+                    }
                 }
-            } else if (activeQ.mode === 'pilot') {
-                if (currentStep === 1) {
-                    const c = Math.floor(ans / 10);
-                    const v = ans % 10;
-                    grid.p1 = padL(v.toString());
-                    if (c > 0) grid.c1 = setChar(grid.c1, 4, c.toString());
-                } else if (currentStep === 2) {
-                    grid.p1 = padL(ans.toString() + grid.p1.trim());
-                } else if (currentStep === 3) {
-                    document.getElementById('row-carry1').classList.add('carry-dimmed');
-                    document.getElementById('row-p2').style.display = 'block';
-                    grid.p2 = padL('0');
-                } else if (currentStep === 4) {
+            } else if (step.kind === 'zero') {
+                document.getElementById('row-carry1').classList.add('carry-dimmed');
+                document.getElementById('row-p2').style.display = 'flex';
+                grid.p2 = padL('0');
+            } else if (step.kind === 'mul2') {
+                if (step.isLastRow2) {
+                    grid.p2 = padL(ans.toString() + grid.p2.trim());
+                } else {
                     const c = Math.floor(ans / 10);
                     const v = ans % 10;
                     grid.p2 = padL(v.toString() + grid.p2.trim());
-                    if (c > 0) grid.c2 = setChar(grid.c2, 4, c.toString());
-                } else if (currentStep === 5) {
-                    grid.p2 = padL(ans.toString() + grid.p2.trim());
-                } else if (currentStep === 6) {
-                    document.getElementById('row-sum').style.display = 'block';
-                    grid.sum = padL(ans.toString());
+                    if (c > 0) {
+                        const carryCol = GRID_COLS - 2 - step.colPos;
+                        grid.c2 = setChar(grid.c2, carryCol, c.toString());
+                    }
                 }
-            } else {
-                // Commander Sector (3-digit × 2-digit)
-                if (currentStep === 1) {
+            } else if (step.kind === 'add') {
+                if (step.isLastAddCol) {
+                    grid.sum = padL(ans.toString() + grid.sum.trim());
+                } else {
                     const c = Math.floor(ans / 10);
                     const v = ans % 10;
-                    grid.p1 = padL(v.toString());
-                    if (c > 0) grid.c1 = setChar(grid.c1, 4, c.toString());
-                } else if (currentStep === 2) {
-                    const c = Math.floor(ans / 10);
-                    const v = ans % 10;
-                    grid.p1 = padL(v.toString() + grid.p1.trim());
-                    if (c > 0) grid.c1 = setChar(grid.c1, 3, c.toString());
-                } else if (currentStep === 3) {
-                    grid.p1 = padL(ans.toString() + grid.p1.trim());
-                } else if (currentStep === 4) {
-                    document.getElementById('row-carry1').classList.add('carry-dimmed');
-                    document.getElementById('row-p2').style.display = 'block';
-                    grid.p2 = padL('0');
-                } else if (currentStep === 5) {
-                    const c = Math.floor(ans / 10);
-                    const v = ans % 10;
-                    grid.p2 = padL(v.toString() + grid.p2.trim());
-                    if (c > 0) grid.c2 = setChar(grid.c2, 4, c.toString());
-                } else if (currentStep === 6) {
-                    const c = Math.floor(ans / 10);
-                    const v = ans % 10;
-                    grid.p2 = padL(v.toString() + grid.p2.trim());
-                    if (c > 0) grid.c2 = setChar(grid.c2, 3, c.toString());
-                } else if (currentStep === 7) {
-                    grid.p2 = padL(ans.toString() + grid.p2.trim());
-                } else if (currentStep === 8) {
-                    document.getElementById('row-sum').style.display = 'block';
-                    grid.sum = padL(ans.toString());
+                    grid.sum = padL(v.toString() + grid.sum.trim());
+                    if (c > 0) {
+                        const nextCarryCol = GRID_COLS - 2 - step.addK;
+                        grid.addc = setChar(grid.addc, nextCarryCol, c.toString());
+                    }
                 }
             }
 
             renderRow('row-carry2', grid.c2);
             renderRow('row-carry1', grid.c1);
+            renderRow('row-addcarry', grid.addc);
             renderRow('row-p1', grid.p1);
             renderRow('row-p2', grid.p2);
             renderRow('row-sum', grid.sum);
 
-            const maxSteps = activeQ.mode === 'cadet' ? 3 : (activeQ.mode === 'pilot' ? 6 : 8);
+            stepIdx++;
 
-            if (currentStep < maxSteps) {
-                currentStep++;
-                loadStepPrompt();
+            if (stepIdx < stepList.length) {
+                loadCurrentStep();
                 inputLocked = false;
             } else {
                 // WAVE DESTROYED!
