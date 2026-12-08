@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vice Decimal Rush!</title>
+    <meta name="viewport" content="width=1060">
+    <title>Vice Decimal Rush | MathStation</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;900&display=swap');
 
@@ -13,24 +13,32 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        html {
+            overflow: auto;
+        }
+
         body {
             margin: 0;
-            padding: 12px;
+            padding: 16px 16px 48px 16px;
             background: radial-gradient(circle at top, #240b36 0%, #090512 100%);
             font-family: 'Chakra Petch', sans-serif;
             color: #ffffff;
             display: flex;
-            justify-content: center;
-            align-items: center;
+            justify-content: flex-start;
+            align-items: flex-start;
+            width: 100%;
+            min-width: fit-content;
             min-height: 100vh;
-            overflow: hidden;
+            overflow: auto;
         }
 
         #game-wrapper {
             width: 1000px;
-            max-width: 98vw;
             height: 690px;
-            max-height: 95vh;
+            max-width: none;
+            max-height: none;
+            margin: auto;
+            flex-shrink: 0;
             position: relative;
             overflow: hidden;
             border: 4px solid #ff2a85;
@@ -83,7 +91,7 @@
             top: 12px;
             left: 16px;
             right: 16px;
-            display: flex;
+            display: none;
             justify-content: space-between;
             align-items: center;
             z-index: 40;
@@ -98,7 +106,7 @@
         .hud-group {
             display: flex;
             align-items: center;
-            gap: 18px;
+            gap: 14px;
         }
 
         .score-box {
@@ -169,21 +177,46 @@
             50% { transform: scale(1.22); color: #38c6ff; text-shadow: 0 0 16px #0099ff; }
         }
 
-        #mute-btn {
+        .icon-btn {
             background: rgba(255, 42, 133, 0.25);
             border: 2px solid #ff2a85;
-            color: #fff;
+            color: #ffffff;
             border-radius: 8px;
-            font-size: 18px;
-            width: 38px;
+            font-size: 17px;
+            width: 36px;
             height: 36px;
             cursor: pointer;
-            display: flex;
+            display: inline-flex;
             justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.1s;
+        }
+
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* Start Screen Top Navigation */
+        .top-corner-nav {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
             align-items: center;
         }
 
-        #mute-btn:active { transform: scale(0.92); }
+        .arcade-back {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #00f0ff;
+            text-decoration: none;
+            background: rgba(0, 240, 255, 0.14);
+            border: 1.5px solid #00f0ff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+        }
 
         /* Main Math Console */
         #math-console {
@@ -738,20 +771,24 @@
         .btn-row {
             display: flex;
             gap: 18px;
+            flex-wrap: wrap;
+            justify-content: center;
         }
 
         .neon-btn {
             font-family: 'Orbitron', sans-serif;
-            font-size: 20px;
+            font-size: 18px;
             font-weight: 700;
-            padding: 14px 34px;
+            padding: 14px 32px;
             border-radius: 10px;
             border: 3px solid #ffffff;
             color: #ffffff;
             cursor: pointer;
             letter-spacing: 1px;
-            transition: transform 0.12s, box-shadow 0.15s;
+            transition: transform 0.12s, box-shadow 0.15s, filter 0.15s;
         }
+
+        .neon-btn:hover { filter: brightness(1.1); }
 
         .btn-start {
             background: linear-gradient(90deg, #ff2a85, #ff6a00);
@@ -762,6 +799,12 @@
             background: linear-gradient(90deg, #00b09b, #00f0ff);
             box-shadow: 0 0 22px rgba(0, 240, 255, 0.6);
             display: none;
+        }
+
+        .btn-menu {
+            background: linear-gradient(180deg, #2b144d 0%, #170a2e 100%);
+            border-color: #00f0ff;
+            box-shadow: 0 0 18px rgba(0, 240, 255, 0.4);
         }
 
         .neon-btn:active {
@@ -842,7 +885,7 @@
         <div id="nitro-burst">ESCAPED! +50</div>
 
         <!-- Top HUD -->
-        <div class="hud">
+        <div class="hud" id="hud">
             <div class="hud-group">
                 <div class="score-box">SCORE: <span id="score-val">0</span></div>
                 <div class="high-box">BEST: <span id="hud-high-val">0</span></div>
@@ -859,7 +902,8 @@
                         <span class="star">★</span>
                     </div>
                 </div>
-                <button id="mute-btn" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                <button class="icon-btn" id="mute-btn-hud" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                <button class="icon-btn" onclick="showStartScreen()" title="Main Menu">🏠</button>
             </div>
         </div>
 
@@ -922,6 +966,11 @@
 
         <!-- Start Screen -->
         <div id="start-screen" class="overlay">
+            <div class="top-corner-nav">
+                <a href="index.html" class="arcade-back">← MATHSTATION</a>
+                <button class="icon-btn" id="mute-btn-start" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+            </div>
+
             <h1 class="game-title">VICE DECIMAL RUSH</h1>
             <div class="creator-tag">Created by Mr. Mazen</div>
             <div class="start-high">HIGH SCORE: <span id="start-high-val">0</span></div>
@@ -957,7 +1006,10 @@
             <div class="final-stats">
                 FINAL SCORE: <span id="final-score-val">0</span> &nbsp;|&nbsp; BEST: <span id="busted-high-val">0</span>
             </div>
-            <button class="neon-btn btn-start" onclick="startGame(true)">TRY AGAIN</button>
+            <div class="btn-row">
+                <button class="neon-btn btn-start" onclick="startGame(true)">TRY AGAIN ↺</button>
+                <button class="neon-btn btn-menu" onclick="showStartScreen()">MAIN MENU</button>
+            </div>
         </div>
     </div>
 
@@ -974,6 +1026,7 @@
         let gameMode = 'mixed';
         let isMuted = false;
         let inputLocked = false;
+        let sessionId = 0;
 
         let currentProblem = null;
         let steps = [];
@@ -984,20 +1037,12 @@
         document.addEventListener('DOMContentLoaded', () => {
             setupAudioVolumes();
 
-            highScore = parseInt(localStorage.getItem(KEY_HIGH)) || 0;
-            document.getElementById('start-high-val').innerText = highScore;
-            document.getElementById('hud-high-val').innerText = highScore;
-
             const savedMode = localStorage.getItem(KEY_MODE);
             if (savedMode && ['mixed', 'add', 'sub'].includes(savedMode)) {
                 setMode(savedMode);
             }
 
-            const savedScore = localStorage.getItem(KEY_SCORE);
-            const savedMistakes = parseInt(localStorage.getItem(KEY_MISTAKES));
-            if (savedScore !== null && !isNaN(savedMistakes) && savedMistakes < 3) {
-                document.getElementById('continue-btn').style.display = 'block';
-            }
+            refreshStartScreenUI();
         });
 
         // Physical Keyboard Support
@@ -1016,34 +1061,47 @@
         });
 
         function setupAudioVolumes() {
-            const bg = document.getElementById('bg-music');
-            const jump = document.getElementById('jump-sfx');
-            const siren = document.getElementById('siren-sfx');
-            const busted = document.getElementById('busted-sfx');
-
-            if (bg) bg.volume = 0.25;
-            if (jump) jump.volume = 0.55;
-            if (siren) siren.volume = 0.45;
-            if (busted) busted.volume = 0.6;
+            const vols = {
+                'bg-music': 0.25,
+                'jump-sfx': 0.55,
+                'siren-sfx': 0.45,
+                'busted-sfx': 0.6
+            };
+            Object.entries(vols).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (el) el.volume = v;
+            });
         }
 
         function toggleMute() {
             isMuted = !isMuted;
-            const audios = ['bg-music', 'jump-sfx', 'siren-sfx', 'busted-sfx'];
-            audios.forEach(id => {
+            ['bg-music', 'jump-sfx', 'siren-sfx', 'busted-sfx'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.muted = isMuted;
             });
-            document.getElementById('mute-btn').innerText = isMuted ? '🔇' : '🔊';
+            const icon = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-btn-start').innerText = icon;
+            document.getElementById('mute-btn-hud').innerText = icon;
         }
 
         function playSound(id) {
             if (isMuted) return;
             const el = document.getElementById(id);
-            if (el) {
+            if (!el) return;
+            try {
                 el.currentTime = 0;
-                el.play().catch(() => {});
-            }
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (e) {}
+        }
+
+        function stopSound(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            try {
+                el.pause();
+                el.currentTime = 0;
+            } catch (e) {}
         }
 
         function setMode(mode) {
@@ -1052,6 +1110,21 @@
             ['mixed', 'add', 'sub'].forEach(m => {
                 document.getElementById('mode-' + m).classList.toggle('selected', m === mode);
             });
+        }
+
+        function refreshStartScreenUI() {
+            highScore = parseInt(localStorage.getItem(KEY_HIGH), 10) || 0;
+            document.getElementById('start-high-val').innerText = highScore;
+            document.getElementById('hud-high-val').innerText = highScore;
+
+            const savedScore = localStorage.getItem(KEY_SCORE);
+            const savedMistakes = parseInt(localStorage.getItem(KEY_MISTAKES), 10);
+            const contBtn = document.getElementById('continue-btn');
+            if (savedScore !== null && !isNaN(savedMistakes) && savedMistakes < 3) {
+                contBtn.style.display = 'block';
+            } else {
+                contBtn.style.display = 'none';
+            }
         }
 
         function saveProgress() {
@@ -1069,14 +1142,38 @@
             document.getElementById('continue-btn').style.display = 'none';
         }
 
+        function showStartScreen() {
+            sessionId++;
+            inputLocked = false;
+
+            ['bg-music', 'jump-sfx', 'siren-sfx', 'busted-sfx'].forEach(stopSound);
+
+            document.getElementById('game-wrapper').classList.remove('busted-filter');
+            document.getElementById('siren-flash').className = '';
+            document.getElementById('nitro-burst').classList.remove('show-escape-banner');
+
+            document.getElementById('hud').style.display = 'none';
+            const consoleEl = document.getElementById('math-console');
+            consoleEl.style.display = 'none';
+            consoleEl.classList.remove('console-hidden');
+
+            document.getElementById('busted-screen').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+
+            resetVehicles();
+            refreshStartScreenUI();
+        }
+
         function startGame(isNew) {
+            sessionId++;
+
             if (isNew) {
                 score = 0;
                 mistakes = 0;
                 clearProgress();
             } else {
-                score = parseInt(localStorage.getItem(KEY_SCORE)) || 0;
-                mistakes = parseInt(localStorage.getItem(KEY_MISTAKES)) || 0;
+                score = parseInt(localStorage.getItem(KEY_SCORE), 10) || 0;
+                mistakes = parseInt(localStorage.getItem(KEY_MISTAKES), 10) || 0;
                 if (mistakes >= 3) {
                     score = 0;
                     mistakes = 0;
@@ -1084,15 +1181,24 @@
             }
 
             inputLocked = false;
+            stopSound('busted-sfx');
+            stopSound('siren-sfx');
+            stopSound('jump-sfx');
+
             document.getElementById('game-wrapper').classList.remove('busted-filter');
             document.getElementById('siren-flash').className = '';
+            document.getElementById('nitro-burst').classList.remove('show-escape-banner');
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('busted-screen').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
 
             const bg = document.getElementById('bg-music');
             if (bg) {
-                bg.currentTime = 0;
-                bg.play().catch(() => {});
+                try {
+                    bg.currentTime = 0;
+                    const p = bg.play();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                } catch (e) {}
             }
 
             updateHUD();
@@ -1182,7 +1288,6 @@
                     strA = randInt(5, 30) + '.' + specialFrac;
                 }
 
-                const scale = Math.pow(10, maxDec);
                 const intA = toScaledInt(strA, maxDec);
                 const intB = toScaledInt(strB, maxDec);
 
@@ -1735,6 +1840,7 @@
         }
 
         function onProblemSolved() {
+            const mySession = sessionId;
             inputLocked = true;
             score += 50;
             saveProgress();
@@ -1746,12 +1852,13 @@
 
             // Hold completed board briefly so students can admire the solved algorithm
             setTimeout(() => {
+                if (mySession !== sessionId) return;
                 document.getElementById('math-console').classList.add('console-hidden');
-                triggerEscapeJump();
+                triggerEscapeJump(mySession);
             }, 750);
         }
 
-        function triggerEscapeJump() {
+        function triggerEscapeJump(mySession) {
             playSound('jump-sfx');
 
             const car = document.getElementById('player-car');
@@ -1764,16 +1871,17 @@
             banner.classList.add('show-escape-banner');
 
             setTimeout(() => {
+                if (mySession !== sessionId) return;
                 resetVehicles();
                 loadNextProblem();
             }, 2100);
         }
 
         function triggerBusted() {
+            const mySession = sessionId;
             inputLocked = true;
 
-            const bg = document.getElementById('bg-music');
-            if (bg) bg.pause();
+            stopSound('bg-music');
             playSound('busted-sfx');
 
             // Hide math board so students see the police closing in
@@ -1788,7 +1896,10 @@
             document.getElementById('game-wrapper').classList.add('busted-filter');
 
             setTimeout(() => {
+                if (mySession !== sessionId) return;
                 clearProgress();
+                document.getElementById('hud').style.display = 'none';
+                document.getElementById('math-console').style.display = 'none';
                 document.getElementById('final-score-val').innerText = score;
                 document.getElementById('busted-high-val').innerText = highScore;
                 document.getElementById('busted-screen').style.display = 'flex';
