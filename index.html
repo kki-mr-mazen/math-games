@@ -353,6 +353,23 @@
     <script>
         const GAMES = [
             {
+                title: "Football Playmaker 2: The Decimal Cup",
+                file: "FootballPlaymaker2.html",
+                topic: "DIVIDE DECIMALS",
+                description: "Shift decimals, raise the decimal point, and score 3 goals with decimal long division under the night floodlights!",
+                image: "football_night_pitch.jpg",
+                icon: "🏆",
+                accent: "#ffd700",
+                glow: "rgba(255, 215, 0, 0.45)",
+                highScoreKey: "",
+                bestTimeKeys: [
+                    "footballPlaymaker2BestYouth",
+                    "footballPlaymaker2BestPro",
+                    "footballPlaymaker2BestChampions"
+                ],
+                isNew: true
+            },
+            {
                 title: "Cosmic Calculator 2: Decimal Warp",
                 file: "CosmicCalculator2.html",
                 topic: "MULTIPLY DECIMALS",
@@ -465,6 +482,21 @@
             }
         ];
 
+        function fallbackBannerImg(img) {
+            const src = img.getAttribute("src") || "";
+            const base = src.replace(/\.(png|jpe?g)$/i, "");
+            const tried = (img.dataset.tried || src).split(",");
+            const candidates = [base + ".png", base + ".jpg", base + ".jpeg"];
+            const next = candidates.find(c => !tried.includes(c));
+            if (next) {
+                tried.push(next);
+                img.dataset.tried = tried.join(",");
+                img.src = next;
+            } else {
+                img.remove();
+            }
+        }
+
         function formatTime(totalSec) {
             const mins = Math.floor(totalSec / 60);
             const secs = totalSec % 60;
@@ -521,7 +553,7 @@
                     : "";
 
                 const imageHTML = game.image
-                    ? `<img class="banner-img" src="${game.image}" alt="${game.title}" onerror="this.remove()">`
+                    ? `<img class="banner-img" src="${game.image}" alt="${game.title}" onerror="fallbackBannerImg(this)">`
                     : "";
 
                 card.innerHTML = `
