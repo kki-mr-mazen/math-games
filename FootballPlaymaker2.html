@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1060">
+    <title>Football Playmaker 2: The Decimal Cup | MathStation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            overflow: auto;
+        }
+
+        body {
+            margin: 0;
+            padding: 16px 16px 48px 16px;
+            background: radial-gradient(circle at top, #091d38 0%, #040914 100%);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            width: 100%;
+            min-width: fit-content;
+            min-height: 100vh;
+            overflow: auto;
+        }
+
+        #game-wrapper {
+            width: 1020px;
+            height: 700px;
+            max-width: none;
+            max-height: none;
+            margin: auto;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid #ffd700;
+            border-radius: 16px;
+            box-shadow: 0 0 36px rgba(255, 215, 0, 0.35), 0 0 65px rgba(0, 240, 255, 0.22);
+            background-color: #0d2a1c;
+            background-image: url('football_night_pitch.jpg'), url('football_night_pitch.png'), url('football_pitch.jpg');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Night Match Floodlight Vignette */
+        #pitch-vignette {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(4, 12, 26, 0.52) 0%, rgba(4, 14, 24, 0.14) 55%, rgba(4, 12, 22, 0.58) 100%);
+            pointer-events: none;
+            z-index: 1;
+            transition: background 0.5s ease;
+        }
+
+        #game-wrapper.sent-off-filter #pitch-vignette {
+            background: rgba(28, 4, 10, 0.76);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .shake-error {
+            animation: shake 0.42s ease;
+        }
+
+        /* Gameplay Screen */
+        #game-screen {
+            position: relative;
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Top Night-Stadium HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: rgba(6, 14, 28, 0.92);
+            border-bottom: 3px solid rgba(255, 215, 0, 0.6);
+            backdrop-filter: blur(5px);
+            z-index: 30;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .league-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.14);
+            white-space: nowrap;
+        }
+
+        .scoreboard-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(74, 255, 176, 0.55);
+            border-radius: 8px;
+            padding: 4px 12px;
+        }
+
+        .score-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 900;
+            color: #4affb0;
+            letter-spacing: 1px;
+        }
+
+        .goal-pips {
+            display: flex;
+            gap: 5px;
+            font-size: 16px;
+        }
+
+        .goal-pip {
+            opacity: 0.25;
+            filter: grayscale(100%);
+            transition: transform 0.25s, opacity 0.25s, filter 0.25s;
+        }
+
+        .goal-pip.scored {
+            opacity: 1;
+            filter: none;
+            transform: scale(1.15);
+        }
+
+        .timer-box {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1.5px solid rgba(0, 240, 255, 0.45);
+            padding: 5px 11px;
+            border-radius: 8px;
+            min-width: 92px;
+            text-align: center;
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.55);
+        }
+
+        /* Discipline / Cards Indicator */
+        .discipline-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            border-radius: 8px;
+            padding: 4px 9px;
+        }
+
+        .disc-pip {
+            width: 22px;
+            height: 26px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+            opacity: 0.3;
+            transition: all 0.25s ease;
+        }
+
+        .disc-pip.warn-lit {
+            opacity: 1;
+            background: rgba(255, 159, 67, 0.25);
+            border-color: #ff9f43;
+            box-shadow: 0 0 10px rgba(255, 159, 67, 0.75);
+        }
+
+        .disc-pip.yellow-lit {
+            opacity: 1;
+            background: #ffd700;
+            border-color: #ffffff;
+            box-shadow: 0 0 14px rgba(255, 215, 0, 0.9);
+            transform: scale(1.08);
+        }
+
+        .disc-pip.red-lit {
+            opacity: 1;
+            background: #ff2a55;
+            border-color: #ffffff;
+            box-shadow: 0 0 14px rgba(255, 42, 85, 0.95);
+            transform: scale(1.08);
+        }
+
+        .icon-btn {
+            background: rgba(255, 215, 0, 0.16);
+            border: 2px solid rgba(255, 215, 0, 0.7);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.1s;
+        }
+
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* Arena */
+        .arena {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Dynamic Phase / Cycle Tracker */
+        .cycle-tracker {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(6, 14, 28, 0.88);
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+            padding: 4px 12px;
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+        }
+
+        .cycle-step {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            color: rgba(255, 255, 255, 0.38);
+            transition: all 0.22s ease;
+        }
+
+        .cycle-arrow {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.28);
+        }
+
+        .cycle-step.active-setup {
+            color: #09141e;
+            background: #ffd700;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
+        }
+
+        .cycle-step.active-divide {
+            color: #06141a;
+            background: #00f0ff;
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.85);
+        }
+
+        .cycle-step.active-multiply {
+            color: #ffffff;
+            background: #ff5c77;
+            box-shadow: 0 0 12px rgba(255, 92, 119, 0.85);
+        }
+
+        .cycle-step.active-subtract {
+            color: #1c0c02;
+            background: #ff9f43;
+            box-shadow: 0 0 12px rgba(255, 159, 67, 0.85);
+        }
+
+        .cycle-step.active-bringDown {
+            color: #061c12;
+            background: #4affb0;
+            box-shadow: 0 0 12px rgba(74, 255, 176, 0.85);
+        }
+
+        .cycle-step.active-remainder {
+            color: #1c1402;
+            background: #ffd700;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
+        }
+
+        /* Central Long Division Board */
+        #math-problem-container {
+            position: absolute;
+            top: 44px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 13, 26, 0.92);
+            padding: 10px 26px 12px;
+            border-radius: 14px;
+            border: 3px solid #ffd700;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72), 0 0 22px rgba(255, 215, 0, 0.3);
+            z-index: 12;
+            backdrop-filter: blur(5px);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .orig-equation-strip {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: #9ec8e8;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .orig-equation-strip span {
+            color: #ffd700;
+            font-weight: 900;
+        }
+
+        .board-flex {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            width: max-content;
+            margin: 0 auto;
+        }
+
+        .board-divisor {
+            padding: 2px 12px 2px 6px;
+            border-right: 4px solid #ffffff;
+            margin-top: 34px;
+            font-family: 'Orbitron', monospace;
+            font-size: 25px;
+            font-weight: 900;
+            line-height: 1.3;
+            color: #ffffff;
+            border-radius: 8px 0 0 8px;
+            transition: all 0.25s ease;
+        }
+
+        .board-divisor.shift-active {
+            background: rgba(255, 215, 0, 0.18);
+            box-shadow: inset 0 0 0 2px #ffd700, 0 0 16px rgba(255, 215, 0, 0.55);
+            color: #ffd700;
+        }
+
+        .board-cols {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            font-family: 'Orbitron', monospace;
+            font-size: 25px;
+            font-weight: 900;
+            line-height: 1.3;
+        }
+
+        .math-row-wrap {
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+
+        .math-span {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 26px;
+            height: 32px;
+            position: relative;
+        }
+
+        .row-quotient {
+            border-bottom: 4px solid #ffffff;
+            min-height: 34px;
+            padding-left: 2px;
+        }
+
+        .row-dividend {
+            padding: 1px 4px 1px 2px;
+            border-radius: 0 8px 8px 0;
+            transition: all 0.25s ease;
+        }
+
+        .row-dividend.shift-active {
+            background: rgba(74, 255, 176, 0.18);
+            box-shadow: inset 0 0 0 2px #4affb0, 0 0 16px rgba(74, 255, 176, 0.5);
+        }
+
+        .row-sub-line {
+            border-bottom: 3px solid rgba(255, 255, 255, 0.85);
+        }
+
+        /* Overlaid Decimal Points (Zero Column Alignment Shift!) */
+        .board-dot {
+            position: absolute;
+            right: -5px;
+            bottom: -1px;
+            font-size: 28px;
+            line-height: 1;
+            color: #ffd700;
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.95);
+            pointer-events: none;
+        }
+
+        .board-dot.dot-pulse {
+            color: #4affb0;
+            text-shadow: 0 0 14px #4affb0, 0 0 24px #ffd700;
+            animation: dotHopPulse 0.75s ease-in-out infinite;
+        }
+
+        .board-dot.dot-raised {
+            color: #4affb0;
+            text-shadow: 0 0 14px rgba(74, 255, 176, 0.95);
+            animation: raiseDotPop 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        .raise-arrow-hint {
+            position: absolute;
+            right: -7px;
+            bottom: 3px;
+            font-size: 16px;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+            animation: arrowBob 0.7s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes dotHopPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.35); }
+        }
+
+        @keyframes raiseDotPop {
+            0% { transform: translateY(28px) scale(0.7); opacity: 0.4; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        @keyframes arrowBob {
+            0%, 100% { transform: translateY(3px); opacity: 0.7; }
+            50% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        /* Live Shifting Display Inside Divisor/Dividend */
+        .shift-dot-char {
+            color: #4affb0;
+            text-shadow: 0 0 12px #4affb0;
+            display: inline-block;
+            animation: dotHopPulse 0.8s ease-in-out infinite;
+        }
+
+        .annexed-zero {
+            color: #4affb0;
+            text-shadow: 0 0 12px rgba(74, 255, 176, 0.9);
+            text-decoration: underline;
+        }
+
+        /* Remainder Pill Next to Quotient (Auto-Locked on Step 7) */
+        .rem-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            color: #1c1302;
+            background: linear-gradient(90deg, #ffd700, #ffb703);
+            padding: 2px 9px;
+            border-radius: 6px;
+            margin-left: 8px;
+            box-shadow: 0 0 14px rgba(255, 215, 0, 0.85);
+            animation: popIn 0.3s ease;
+        }
+
+        /* Characters & Ball */
+        .character {
+            position: absolute;
+            bottom: 12px;
+            transition: all 0.45s ease;
+            z-index: 6;
+        }
+
+        #striker {
+            left: 42px;
+            height: 158px;
+            filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.78));
+        }
+
+        #goalie {
+            right: 42px;
+            height: 158px;
+            filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.78));
+        }
+
+        #ball {
+            position: absolute;
+            bottom: 14px;
+            left: 142px;
+            height: 48px;
+            z-index: 8;
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.72));
+        }
+
+        /* Floating Goal / Card Popups Over Pitch */
+        #pitch-callout {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.6);
+            z-index: 45;
+            pointer-events: none;
+            opacity: 0;
+            text-align: center;
+            transition: opacity 0.2s, transform 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        #pitch-callout.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .goal-banner {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 40px;
+            font-weight: 900;
+            color: #4affb0;
+            text-shadow: 0 0 22px rgba(74, 255, 176, 0.9), 4px 4px 0 #000;
+            background: rgba(6, 14, 28, 0.9);
+            border: 3px solid #4affb0;
+            padding: 12px 28px;
+            border-radius: 16px;
+            letter-spacing: 2px;
+            white-space: nowrap;
+        }
+
+        .ref-card-popup {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            background: rgba(10, 12, 22, 0.94);
+            border: 3px solid var(--cardcolor);
+            border-radius: 16px;
+            padding: 16px 28px;
+            box-shadow: 0 0 32px var(--cardglow);
+        }
+
+        .ref-card-rect {
+            width: 54px;
+            height: 76px;
+            border-radius: 7px;
+            background: var(--cardcolor);
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 22px var(--cardglow);
+            transform: rotate(-8deg);
+        }
+
+        .ref-card-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--cardcolor);
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .ref-card-sub {
+            font-size: 14px;
+            color: #eef4ff;
+            font-weight: 700;
+        }
+
+        /* Smartboard Controls Bar */
+        .controls {
+            background: rgba(6, 14, 28, 0.92);
+            backdrop-filter: blur(6px);
+            padding: 10px 20px 12px;
+            border-top: 3px solid rgba(255, 215, 0, 0.55);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+            z-index: 25;
+            min-height: 192px;
+        }
+
+        .left-controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .prompt-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            padding: 9px 14px;
+            min-height: 56px;
+            display: flex;
+            align-items: center;
+            font-size: 16.5px;
+            font-weight: 700;
+            text-align: left;
+            line-height: 1.35;
+            color: #ffd700;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+            transition: border-color 0.25s, color 0.25s;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        #player-input {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            padding: 8px 12px;
+            width: 145px;
+            height: 52px;
+            text-align: center;
+            border-radius: 10px;
+            border: 3px solid #00f0ff;
+            background: rgba(255, 255, 255, 0.94);
+            color: #09121a;
+            pointer-events: none;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .action-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            height: 52px;
+            padding: 0 22px;
+            border-radius: 10px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.08s, filter 0.15s;
+            white-space: nowrap;
+        }
+
+        .action-btn:hover { filter: brightness(1.12); }
+        .action-btn:active { transform: translateY(3px); }
+
+        .btn-hint {
+            background: linear-gradient(180deg, #0b7a75 0%, #064745 100%);
+            border-color: #00f0ff;
+            box-shadow: 0 4px 0 #042928, 0 0 12px rgba(0, 240, 255, 0.35);
+        }
+
+        .btn-kick {
+            flex: 1;
+            background: linear-gradient(90deg, #00c853, #4affb0);
+            color: #061c12;
+            box-shadow: 0 4px 0 #096933, 0 0 18px rgba(74, 255, 176, 0.55);
+            font-size: 17px;
+        }
+
+        .btn-setup-confirm {
+            flex: 1;
+            background: linear-gradient(90deg, #ffb703, #ffd700);
+            color: #161002;
+            box-shadow: 0 4px 0 #8a6200, 0 0 20px rgba(255, 215, 0, 0.65);
+            font-size: 16.5px;
+        }
+
+        .btn-raise-dot {
+            flex: 1;
+            background: linear-gradient(90deg, #00c853, #4affb0, #00f0ff);
+            color: #051c12;
+            box-shadow: 0 4px 0 #07592d, 0 0 22px rgba(74, 255, 176, 0.75);
+            font-size: 16.5px;
+        }
+
+        /* On-Screen Smartboard Keypad (DMSB Phase) */
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 66px);
+            gap: 6px;
+        }
+
+        .key-btn {
+            background: linear-gradient(180deg, #1b2f4a 0%, #0e1b2e 100%);
+            color: #ffffff;
+            border: 2px solid rgba(74, 255, 176, 0.45);
+            height: 39px;
+            font-size: 19px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #060d18;
+            transition: transform 0.08s, border-color 0.12s;
+        }
+
+        .key-btn:hover { border-color: #ffd700; }
+        .key-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .key-red {
+            background: linear-gradient(180deg, #7d1d2e 0%, #4d0e1a 100%);
+            border-color: rgba(255, 92, 119, 0.7);
+        }
+
+        /* Kickoff Setup Panel (Shift / Raise Dot Controls) */
+        #kickoff-panel {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 300px;
+            background: rgba(255, 215, 0, 0.08);
+            border: 2px solid #ffd700;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.22);
+        }
+
+        .kickoff-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 900;
+            color: #ffd700;
+            background: rgba(6, 14, 28, 0.9);
+            border: 1.5px solid #ffd700;
+            padding: 5px 16px;
+            border-radius: 999px;
+            letter-spacing: 1px;
+        }
+
+        .shift-btn-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .shift-btn {
+            flex: 1;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13.5px;
+            font-weight: 900;
+            padding: 14px 8px;
+            border-radius: 10px;
+            border: 2.5px solid #4affb0;
+            background: linear-gradient(180deg, #165e46 0%, #0a3326 100%);
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #051c15, 0 0 14px rgba(74, 255, 176, 0.35);
+            transition: transform 0.08s, filter 0.15s;
+        }
+
+        .shift-btn:hover { filter: brightness(1.15); }
+        .shift-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .shift-btn.btn-undo {
+            border-color: #00f0ff;
+            background: linear-gradient(180deg, #164066 0%, #0a2238 100%);
+            box-shadow: 0 4px 0 #051321;
+        }
+
+        .raise-preview-box {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: #4affb0;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        /* Overlays (Start, Victory, Sent Off) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 22px 26px;
+        }
+
+        #start-screen {
+            background: linear-gradient(180deg, rgba(6, 16, 32, 0.86) 0%, rgba(4, 10, 20, 0.94) 100%);
+            backdrop-filter: blur(4px);
+        }
+
+        .top-corner-nav {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .arcade-back {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #00f0ff;
+            text-decoration: none;
+            background: rgba(0, 240, 255, 0.14);
+            border: 1.5px solid #00f0ff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.85rem;
+            font-weight: 900;
+            margin: 4px 0 2px;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #ffd700, #fff4b8, #4affb0, #00f0ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 0 #071422) drop-shadow(0 0 18px rgba(255, 215, 0, 0.55));
+        }
+
+        .game-subtitle-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #4affb0;
+            margin-bottom: 6px;
+            text-shadow: 0 0 12px rgba(74, 255, 176, 0.75);
+        }
+
+        .creator-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13.5px;
+            color: #00f0ff;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+        }
+
+        /* Briefing Card */
+        .briefing-card {
+            max-width: 810px;
+            width: 100%;
+            background: rgba(8, 20, 38, 0.9);
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            text-align: left;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.55);
+        }
+
+        .briefing-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #ffd700;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .briefing-steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            font-size: 14px;
+            line-height: 1.45;
+            color: #e4f4ff;
+        }
+
+        .brief-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.28);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .brief-item strong {
+            display: block;
+            color: #ffd700;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        /* League Selector Cards */
+        .league-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 810px;
+        }
+
+        .league-card {
+            background: rgba(8, 20, 38, 0.94);
+            border: 2.5px solid var(--lcolor);
+            border-radius: 14px;
+            padding: 15px 12px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .league-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 22px var(--lglow);
+        }
+
+        .league-card:active { transform: scale(0.96); }
+
+        .league-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15.5px;
+            font-weight: 900;
+            color: var(--lcolor);
+            letter-spacing: 0.8px;
+        }
+
+        .league-sub {
+            font-size: 13.5px;
+            color: #d6e8f5;
+        }
+
+        .league-best {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-top: 4px;
+        }
+
+        /* Win & Lose Screens */
+        #win-screen {
+            display: none;
+            background: rgba(6, 16, 30, 0.76);
+            backdrop-filter: blur(4px);
+        }
+
+        #lose-screen {
+            display: none;
+            background: rgba(24, 4, 8, 0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        .result-card {
+            background: rgba(8, 18, 34, 0.95);
+            border: 3px solid #ffd700;
+            border-radius: 18px;
+            padding: 20px 30px;
+            max-width: 650px;
+            width: 92%;
+            box-shadow: 0 0 42px rgba(255, 215, 0, 0.38), 0 14px 40px rgba(0, 0, 0, 0.85);
+            animation: popIn 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #celebration-anim {
+            height: 155px;
+            margin: 4px auto 6px;
+            display: block;
+            filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.8));
+            transition: transform 0.12s linear;
+        }
+
+        .record-badge {
+            display: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #091a12;
+            background: linear-gradient(90deg, #4affb0, #ffd700);
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-weight: 900;
+            margin-bottom: 6px;
+        }
+
+        .win-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.3rem;
+            font-weight: 900;
+            margin: 0 0 2px;
+            color: #ffd700;
+            text-shadow: 0 0 18px rgba(255, 215, 0, 0.85), 3px 3px 0 #000;
+            letter-spacing: 2px;
+        }
+
+        .win-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #4affb0;
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+
+        .stars-earned {
+            font-size: 32px;
+            letter-spacing: 6px;
+            margin: 4px 0 10px;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.75));
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 10px 0 16px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 215, 0, 0.35);
+            border-radius: 10px;
+            padding: 8px 6px;
+        }
+
+        .stat-label {
+            font-size: 10.5px;
+            font-family: 'Orbitron', sans-serif;
+            color: #b5cfe6;
+            letter-spacing: 1px;
+            margin-bottom: 3px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .end-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .menu-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1.1px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .menu-btn:hover { filter: brightness(1.12); }
+        .menu-btn:active { transform: scale(0.95); }
+
+        .btn-next-league {
+            background: linear-gradient(90deg, #ffb703, #ffd700);
+            color: #161002;
+            font-weight: 900;
+            box-shadow: 0 0 22px rgba(255, 215, 0, 0.65);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #1b2f4a 0%, #0e1b2e 100%);
+            border-color: #00f0ff;
+        }
+
+        .lose-card {
+            border-color: #ff2a55;
+            background: #14080c;
+            box-shadow: 0 0 40px rgba(255, 42, 85, 0.6), 0 14px 40px rgba(0, 0, 0, 0.9);
+        }
+
+        .red-card-hero {
+            width: 68px;
+            height: 94px;
+            margin: 0 auto 14px;
+            border-radius: 8px;
+            background: linear-gradient(160deg, #ff3b5c 0%, #c9002b 100%);
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 30px rgba(255, 42, 85, 0.9);
+            transform: rotate(-8deg);
+        }
+
+        .lose-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #ff3b5c;
+            letter-spacing: 3px;
+            margin: 0 0 8px;
+            text-shadow: 0 0 20px rgba(255, 42, 85, 0.85), 3px 3px 0 #000;
+        }
+
+        .lose-desc {
+            font-size: 16.5px;
+            color: #f4dce2;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Falling Stadium Confetti */
+        @keyframes confettiFall {
+            0% { transform: translateY(-60px) translateX(0) rotate(0deg); opacity: 1; }
+            50% { transform: translateY(50vh) translateX(30px) rotate(180deg); opacity: 0.95; }
+            100% { transform: translateY(110vh) translateX(-25px) rotate(360deg); opacity: 0; }
+        }
+
+        .stadium-particle {
+            position: fixed;
+            top: 0;
+            font-size: 2.2em;
+            z-index: 95;
+            pointer-events: none;
+            filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+            animation: confettiFall linear forwards;
+        }
+
+        audio { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Reused Audio from Football Playmaker -->
+    <audio id="audio-theme" src="football_theme.mp3" loop></audio>
+    <audio id="audio-kick" src="football_kick.mp3"></audio>
+    <audio id="audio-whistle" src="football_whistle.mp3"></audio>
+    <audio id="audio-net" src="football_net.mp3"></audio>
+    <audio id="audio-cheer" src="stadium_cheer.mp3"></audio>
+    <audio id="audio-victory" src="victory_anthem.mp3"></audio>
+
+    <div id="game-wrapper">
+        <div id="pitch-vignette"></div>
+
+        <!-- UNIFIED MATCH BRIEFING / START SCREEN -->
+        <div id="start-screen" class="overlay">
+            <div class="top-corner-nav">
+                <a href="index.html" class="arcade-back">← MATHSTATION</a>
+                <button class="icon-btn" id="mute-btn-start" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+            </div>
+
+            <h1 class="game-title">FOOTBALL PLAYMAKER 2</h1>
+            <div class="game-subtitle-tag">🏆 THE DECIMAL CUP 🏆</div>
+            <div class="creator-tag">Created by Mr. Mazen</div>
+
+            <div class="briefing-card">
+                <div class="briefing-title">NIGHT MATCH BRIEFING — SCORE 3 GOALS WITH DECIMAL LONG DIVISION</div>
+                <div class="briefing-steps">
+                    <div class="brief-item">
+                        <strong>1. KICKOFF DECIMAL SETUP</strong>
+                        If the divisor is a decimal, <b>shift both decimals right</b> equally, then <b>raise the dot ▲</b> onto the roof!
+                    </div>
+                    <div class="brief-item">
+                        <strong>2. DRIBBLE WITH DMSB</strong>
+                        Solve <b>Divide ➔ Multiply ➔ Subtract ➔ Bring Down</b> until all digits are used — stop at any remainder!
+                    </div>
+                    <div class="brief-item">
+                        <strong>3. WATCH THE CARDS</strong>
+                        3 fouls end the match: <b>⚠️ Warning</b> ➔ <b>🟨 Yellow Card</b> ➔ <b>🟥 Red Card (Sent Off!)</b>.
+                    </div>
+                </div>
+            </div>
+
+            <div class="league-row">
+                <button class="league-card" style="--lcolor:#4affb0; --lglow:rgba(74,255,176,0.45);" onclick="startGame('youth')">
+                    <span class="league-name">🥉 YOUTH CUP</span>
+                    <span class="league-sub">Easy • Decimal ÷ Whole</span>
+                    <span class="league-best" id="best-youth">BEST: --:--</span>
+                </button>
+
+                <button class="league-card" style="--lcolor:#00f0ff; --lglow:rgba(0,240,255,0.45);" onclick="startGame('pro')">
+                    <span class="league-name">🥈 PRO CUP</span>
+                    <span class="league-sub">Medium • Decimal ÷ Decimal</span>
+                    <span class="league-best" id="best-pro">BEST: --:--</span>
+                </button>
+
+                <button class="league-card" style="--lcolor:#ffd700; --lglow:rgba(255,215,0,0.5);" onclick="startGame('champions')">
+                    <span class="league-name">🏆 DECIMAL CUP</span>
+                    <span class="league-sub">Hard • 2-Digit &amp; Hundredths</span>
+                    <span class="league-best" id="best-champions">BEST: --:--</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GAMEPLAY INTERFACE -->
+        <div id="game-screen">
+            <div class="hud">
+                <div class="hud-group">
+                    <span class="league-pill" id="hud-league">YOUTH CUP</span>
+                    <div class="scoreboard-box">
+                        <span class="score-text" id="score-display">0 - 0</span>
+                        <div class="goal-pips" id="goal-pips">
+                            <span class="goal-pip">⚽</span>
+                            <span class="goal-pip">⚽</span>
+                            <span class="goal-pip">⚽</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-group">
+                    <div class="timer-box" id="timer-display">⏱ 00:00</div>
+
+                    <div class="discipline-box" title="Discipline: Warning → Yellow Card → Red Card">
+                        <span class="disc-pip" id="pip-warn">⚠️</span>
+                        <span class="disc-pip" id="pip-yellow"></span>
+                        <span class="disc-pip" id="pip-red"></span>
+                    </div>
+
+                    <button class="icon-btn" id="mute-btn-hud" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                    <button class="icon-btn" onclick="resetToStart()" title="Main Menu">🏠</button>
+                </div>
+            </div>
+
+            <div class="arena" id="arena-box">
+                <!-- Dynamic Phase / Cycle Tracker -->
+                <div class="cycle-tracker" id="cycle-tracker"></div>
+
+                <!-- Central Decimal Long Division Board -->
+                <div id="math-problem-container"></div>
+
+                <!-- Pitch Callout (Goal Banner / Referee Card Popup) -->
+                <div id="pitch-callout"></div>
+
+                <!-- Pitch Sprites -->
+                <img src="striker.png" alt="Striker" class="character" id="striker">
+                <img src="football.png" alt="Ball" id="ball">
+                <img src="goalie.png" alt="Goalie" class="character" id="goalie">
+            </div>
+
+            <!-- Smartboard Controls -->
+            <div class="controls">
+                <div class="left-controls">
+                    <div class="prompt-box" id="step-prompt">Step prompt goes here...</div>
+
+                    <!-- DMSB Input Row -->
+                    <div class="input-group" id="dmsb-actions">
+                        <input type="text" id="player-input" placeholder="?" readonly>
+                        <button class="action-btn btn-hint" onclick="showHint()" type="button">💡 HINT</button>
+                        <button class="action-btn btn-kick" id="kick-btn" onclick="checkAnswer()" type="button">⚽ KICK!</button>
+                    </div>
+
+                    <!-- Kickoff Setup Action Row (Shift Lock / Raise Dot) -->
+                    <div class="input-group" id="setup-actions" style="display:none;">
+                        <button class="action-btn btn-hint" onclick="showHint()" type="button">💡 HINT</button>
+                        <button class="action-btn btn-setup-confirm" id="setup-confirm-btn" onclick="confirmSetupStep()" type="button">✅ LOCK SHIFT!</button>
+                    </div>
+                </div>
+
+                <!-- DMSB Smartboard Keypad -->
+                <div class="keypad-grid" id="keypad-panel">
+                    <button class="key-btn" onclick="pressKey('7')">7</button>
+                    <button class="key-btn" onclick="pressKey('8')">8</button>
+                    <button class="key-btn" onclick="pressKey('9')">9</button>
+                    <button class="key-btn" onclick="pressKey('4')">4</button>
+                    <button class="key-btn" onclick="pressKey('5')">5</button>
+                    <button class="key-btn" onclick="pressKey('6')">6</button>
+                    <button class="key-btn" onclick="pressKey('1')">1</button>
+                    <button class="key-btn" onclick="pressKey('2')">2</button>
+                    <button class="key-btn" onclick="pressKey('3')">3</button>
+                    <button class="key-btn key-red" onclick="pressKey('C')">C</button>
+                    <button class="key-btn" onclick="pressKey('0')">0</button>
+                    <button class="key-btn key-red" onclick="pressKey('B')">⌫</button>
+                </div>
+
+                <!-- Kickoff Setup Right Panel (Shift Arrows / Raise Indicator) -->
+                <div id="kickoff-panel">
+                    <div class="kickoff-badge" id="kickoff-badge">SHIFTS RIGHT: 0</div>
+                    <div class="shift-btn-row" id="shift-btn-row">
+                        <button class="shift-btn btn-undo" onclick="adjustShift(-1)" type="button">◀ UNDO</button>
+                        <button class="shift-btn" onclick="adjustShift(1)" type="button">SHIFT ▶</button>
+                    </div>
+                    <div class="raise-preview-box" id="raise-preview-box" style="display:none;">
+                        ▲ RAISE THE ROOF ▲<br>
+                        <span style="font-size:11.5px; color:#d4ecff;">Place the decimal straight up on the bar!</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VICTORY SCREEN (3-Frame Striker Celebration + Best Time + Confetti) -->
+        <div id="win-screen" class="overlay">
+            <div class="result-card">
+                <img id="celebration-anim" src="victory_pose.png" alt="Striker Celebration">
+                <div class="record-badge" id="record-badge">★ NEW FASTEST CUP RECORD! ★</div>
+                <h2 class="win-title">FULL TIME — CUP CHAMPIONS!</h2>
+                <div class="win-sub" id="win-league-label">YOUTH CUP WINNERS • FINAL SCORE 3 - 0</div>
+                <div class="stars-earned" id="stars-earned">⭐⭐⭐</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">MATCH TIME</div>
+                        <div class="stat-val" id="win-time" style="color:#00f0ff;">00:00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">BEST TIME</div>
+                        <div class="stat-val" id="win-best" style="color:#ffd700;">00:00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">DISCIPLINE</div>
+                        <div class="stat-val" id="win-disc" style="color:#4affb0;">CLEAN</div>
+                    </div>
+                </div>
+
+                <div class="end-actions">
+                    <button class="menu-btn btn-next-league" id="btn-next-league" onclick="startNextLeague()">NEXT CUP ▶</button>
+                    <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RED CARD / SENT OFF SCREEN -->
+        <div id="lose-screen" class="overlay">
+            <div class="result-card lose-card">
+                <div class="red-card-hero"></div>
+                <h2 class="lose-title">RED CARD — SENT OFF!</h2>
+                <p class="lose-desc">
+                    3 fouls ended the match early! Remember:<br>
+                    <b>Shift Both Decimals ➔ Raise the Roof ▲ ➔ Divide ➔ Multiply ➔ Subtract ➔ Bring Down</b>!
+                </p>
+                <div class="end-actions">
+                    <button class="menu-btn" style="background:linear-gradient(90deg,#ff2a55,#ff7b00);" onclick="startGame(currentLeague)">REMATCH ↺</button>
+                    <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GOALS_TO_WIN = 3;
+        const BEST_KEYS = {
+            youth: 'footballPlaymaker2BestYouth',
+            pro: 'footballPlaymaker2BestPro',
+            champions: 'footballPlaymaker2BestChampions'
+        };
+        const LEAGUE_LABELS = {
+            youth: 'YOUTH CUP',
+            pro: 'PRO CUP',
+            champions: 'DECIMAL CUP'
+        };
+
+        const colors = {
+            setup: '#ffd700',
+            raise: '#4affb0',
+            divide: '#00f0ff',
+            multiply: '#ff5c77',
+            subtract: '#ff9f43',
+            bringDown: '#4affb0',
+            remainder: '#ffd700'
+        };
+
+        let currentLeague = 'youth';
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let currentPhase = 'dmsb'; // 'shiftDivisor' | 'shiftDividend' | 'raiseDot' | 'dmsb'
+        let currentStep = 1;       // 1..7 during DMSB
+        let currentShiftCount = 0;
+        let dotRaised = false;
+
+        let score = 0;
+        let mistakes = 0; // 0 = clean, 1 = warning, 2 = yellow card, 3 = red card
+        let activeQuestion = null;
+
+        let isMuted = false;
+        let inputLocked = false;
+        let sessionId = 0;
+
+        let elapsedSeconds = 0;
+        let timerInterval = null;
+        let loopAnim = null;
+        let cheerTimeout = null;
+        let calloutTimeout = null;
+        let confettiTimeouts = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupAudioVolumes();
+            refreshBestTimesUI();
+        });
+
+        // Physical Keyboard Support (Kickoff Setup + DMSB)
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-screen').style.display !== 'flex') return;
+            if (inputLocked) return;
+
+            if (currentPhase === 'shiftDivisor' || currentPhase === 'shiftDividend') {
+                if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+                    e.preventDefault();
+                    adjustShift(1);
+                } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+                    e.preventDefault();
+                    adjustShift(-1);
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    confirmSetupStep();
+                } else if (e.key.toLowerCase() === 'h') {
+                    showHint();
+                }
+            } else if (currentPhase === 'raiseDot') {
+                if (e.key === 'ArrowUp' || e.key === '.' || e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    confirmSetupStep();
+                } else if (e.key.toLowerCase() === 'h') {
+                    showHint();
+                }
+            } else {
+                if (e.key >= '0' && e.key <= '9') pressKey(e.key);
+                else if (e.key === 'Backspace') pressKey('B');
+                else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') pressKey('C');
+                else if (e.key === 'Enter') checkAnswer();
+                else if (e.key.toLowerCase() === 'h') showHint();
+            }
+        });
+
+        function setupAudioVolumes() {
+            const vols = {
+                'audio-theme': 0.22,
+                'audio-kick': 0.55,
+                'audio-whistle': 0.5,
+                'audio-net': 0.6,
+                'audio-cheer': 0.5,
+                'audio-victory': 0.6
+            };
+            Object.entries(vols).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (el) el.volume = v;
+            });
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            ['audio-theme', 'audio-kick', 'audio-whistle', 'audio-net', 'audio-cheer', 'audio-victory'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.muted = isMuted;
+            });
+            const icon = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-btn-start').innerText = icon;
+            document.getElementById('mute-btn-hud').innerText = icon;
+        }
+
+        function playAudio(id) {
+            if (isMuted) return;
+            const el = document.getElementById(id);
+            if (!el) return;
+            try {
+                el.currentTime = 0;
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (e) {}
+        }
+
+        function stopAudio(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            try {
+                el.pause();
+                el.currentTime = 0;
+            } catch (e) {}
+        }
+
+        function stopCheerAudio() {
+            if (cheerTimeout) {
+                clearTimeout(cheerTimeout);
+                cheerTimeout = null;
+            }
+            stopAudio('audio-cheer');
+        }
+
+        function formatTime(totalSec) {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function refreshBestTimesUI() {
+            ['youth', 'pro', 'champions'].forEach(league => {
+                const saved = parseInt(localStorage.getItem(BEST_KEYS[league]), 10);
+                const el = document.getElementById('best-' + league);
+                if (el) {
+                    el.innerText = !isNaN(saved) ? `BEST: ${formatTime(saved)}` : 'BEST: --:--';
+                }
+            });
+        }
+
+        function startTimer() {
+            stopTimer();
+            document.getElementById('timer-display').innerText = '⏱ 00:00';
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                document.getElementById('timer-display').innerText = '⏱ ' + formatTime(elapsedSeconds);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function clearConfetti() {
+            confettiTimeouts.forEach(t => clearTimeout(t));
+            confettiTimeouts = [];
+            document.querySelectorAll('.stadium-particle').forEach(el => el.remove());
+        }
+
+        function hideCallout() {
+            if (calloutTimeout) {
+                clearTimeout(calloutTimeout);
+                calloutTimeout = null;
+            }
+            const el = document.getElementById('pitch-callout');
+            el.classList.remove('show');
+            el.innerHTML = '';
+        }
+
+        function showCallout(html, durationMs) {
+            hideCallout();
+            const el = document.getElementById('pitch-callout');
+            el.innerHTML = html;
+            void el.offsetWidth;
+            el.classList.add('show');
+            if (durationMs > 0) {
+                calloutTimeout = setTimeout(() => el.classList.remove('show'), durationMs);
+            }
+        }
+
+        function pressKey(val) {
+            if (inputLocked || currentPhase !== 'dmsb') return;
+            const input = document.getElementById('player-input');
+            if (val === 'C') {
+                input.value = '';
+            } else if (val === 'B') {
+                input.value = input.value.slice(0, -1);
+            } else if (input.value.length < 5) {
+                input.value += val;
+            }
+        }
+
+        // --- EXACT STRING DECIMAL HELPERS (ZERO FLOATING-POINT ERRORS) ---
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function formatDecFromInt(val, decPlaces) {
+            if (decPlaces <= 0) return String(val);
+            const s = String(val).padStart(decPlaces + 1, '0');
+            return s.slice(0, -decPlaces) + '.' + s.slice(-decPlaces);
+        }
+
+        function stripTrailingZeros(str) {
+            if (!str.includes('.')) return str;
+            return str.replace(/0+$/, '').replace(/\.$/, '');
+        }
+
+        function shiftDecimalRight(origStr, k) {
+            let d = 0;
+            let rawInt = 0;
+            if (origStr.includes('.')) {
+                const [intP, fracP] = origStr.split('.');
+                d = fracP.length;
+                rawInt = parseInt(intP + fracP, 10);
+            } else {
+                rawInt = parseInt(origStr, 10);
+            }
+
+            if (k < d) {
+                const newD = d - k;
+                const s = String(rawInt).padStart(newD + 1, '0');
+                return { text: s.slice(0, -newD) + '.' + s.slice(-newD), annexedZeros: 0 };
+            } else if (k === d) {
+                return { text: String(rawInt), annexedZeros: 0 };
+            } else {
+                const extra = k - d;
+                return { text: String(rawInt) + '0'.repeat(extra), annexedZeros: extra };
+            }
+        }
+
+        function formatShiftHTML(origStr, k) {
+            const { text, annexedZeros } = shiftDecimalRight(origStr, k);
+            let html = '';
+            const baseLen = text.length - annexedZeros;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (ch === '.') {
+                    html += '<span class="shift-dot-char">.</span>';
+                } else if (i >= baseLen) {
+                    html += `<span class="annexed-zero">${ch}</span>`;
+                } else {
+                    html += ch;
+                }
+            }
+            return html;
+        }
+
+        function buildStr(valStr, alignEndIdx, totalLen) {
+            const arr = Array(totalLen).fill(' ');
+            const startIdx = alignEndIdx - valStr.length + 1;
+            for (let i = 0; i < valStr.length; i++) {
+                arr[startIdx + i] = valStr[i];
+            }
+            return arr.join('');
+        }
+
+        function makeSpans(text, color = '#ffffff', dotAfterIdx = -1, dotClass = '', showRaiseArrow = false) {
+            let html = '';
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                let extra = '';
+                if (i === dotAfterIdx) {
+                    if (showRaiseArrow) {
+                        extra = '<span class="raise-arrow-hint">▲</span>';
+                    } else {
+                        extra = `<span class="board-dot ${dotClass}">.</span>`;
+                    }
+                }
+                html += `<span class="math-span" style="color: ${color};">${ch === ' ' ? '&nbsp;' : ch}${extra}</span>`;
+            }
+            return html;
+        }
+
+        // --- PROBLEM GENERATOR (Option A: ~60% Exact / ~40% Remainder Across All 3 Leagues) ---
+        function generateQuestions(league) {
+            const generated = [];
+            const usedDivisors = new Set();
+
+            // Guarantee a balanced mix: at least 1 exact and ~40% chance of remainder per goal
+            const remFlags = [
+                Math.random() < 0.35,
+                Math.random() < 0.45,
+                Math.random() < 0.40
+            ];
+            if (remFlags.every(f => f)) remFlags[0] = false; // always at least 1 exact goal
+
+            for (let goalIdx = 0; goalIdx < GOALS_TO_WIN; goalIdx++) {
+                const wantRem = remFlags[goalIdx];
+                let q = null;
+
+                for (let tries = 0; tries < 250; tries++) {
+                    let div, shift, shiftedDec;
+
+                    if (league === 'youth') {
+                        div = randInt(2, 9);
+                        shift = 0;
+                        shiftedDec = (goalIdx === 0) ? 1 : (goalIdx === 1 ? 2 : randInt(1, 2));
+                    } else if (league === 'pro') {
+                        div = randInt(2, 9);
+                        shift = 1;
+                        shiftedDec = (goalIdx === 1) ? 0 : 1;
+                    } else {
+                        // Champions: mix of 2-digit decimal divisor, 2-digit whole divisor, and 2-shift hundredths divisor
+                        if (goalIdx === 0) {
+                            div = randInt(11, 24);
+                            if (div % 10 === 0) div += 2;
+                            shift = 1;
+                            shiftedDec = randInt(0, 1);
+                        } else if (goalIdx === 1) {
+                            div = randInt(2, 9);
+                            shift = 2;
+                            shiftedDec = randInt(0, 1);
+                        } else {
+                            div = randInt(12, 25);
+                            if (div % 10 === 0) div += 3;
+                            shift = Math.random() < 0.5 ? 0 : 1;
+                            shiftedDec = 1;
+                        }
+                    }
+
+                    if (tries < 60 && usedDivisors.has(div)) continue;
+
+                    const q1 = randInt(1, 8);
+                    const s1 = randInt(0, div - 1);
+                    const AB = (div * q1) + s1;
+
+                    if (div < 10 && AB >= 99) continue;
+                    if (div >= 10 && (AB < 10 || AB >= 199)) continue;
+
+                    const validCs = [];
+                    for (let c = 0; c <= 9; c++) {
+                        const remTest = (s1 * 10 + c) % div;
+                        if (wantRem) {
+                            if (c !== 0 && remTest !== 0) validCs.push(c);
+                        } else {
+                            if (remTest === 0 && (shiftedDec === 0 || c !== 0)) validCs.push(c);
+                        }
+                    }
+                    if (validCs.length === 0) continue;
+
+                    const C = validCs[randInt(0, validCs.length - 1)];
+                    const NewNum = (s1 * 10) + C;
+                    const q2 = Math.floor(NewNum / div);
+                    const rem = NewNum % div;
+                    const shiftedInt = (AB * 10) + C;
+
+                    const origDivdDec = shiftedDec + shift;
+                    const origDivdStr = stripTrailingZeros(formatDecFromInt(shiftedInt, origDivdDec));
+                    const origDivStr = stripTrailingZeros(formatDecFromInt(div, shift));
+                    const shiftedDivdStr = formatDecFromInt(shiftedInt, shiftedDec);
+
+                    if (!origDivdStr.includes('.') && !origDivStr.includes('.')) continue;
+                    if (shift > 0 && !origDivStr.includes('.')) continue;
+
+                    const qInt = (q1 * 10) + q2;
+                    const qDisplayStr = formatDecFromInt(qInt, shiftedDec);
+
+                    q = {
+                        div,
+                        shiftNeeded: shift,
+                        shiftedDec,
+                        origDivStr,
+                        origDivdStr,
+                        shiftedDivdStr,
+                        shiftedInt,
+                        AB,
+                        C,
+                        q1,
+                        s1,
+                        NewNum,
+                        q2,
+                        rem,
+                        qDisplayStr
+                    };
+                    usedDivisors.add(div);
+                    break;
+                }
+
+                // Guaranteed fallback if random loop missed
+                if (!q) {
+                    q = {
+                        div: 4, shiftNeeded: league === 'youth' ? 0 : 1, shiftedDec: 1,
+                        origDivStr: league === 'youth' ? '4' : '0.4',
+                        origDivdStr: league === 'youth' ? '14.8' : '1.48',
+                        shiftedDivdStr: '14.8', shiftedInt: 148,
+                        AB: 14, C: 8, q1: 3, s1: 2, NewNum: 28, q2: 7, rem: 0, qDisplayStr: '3.7'
+                    };
+                }
+                generated.push(q);
+            }
+            return generated;
+        }
+
+        function startGame(league) {
+            sessionId++;
+            currentLeague = league;
+            questions = generateQuestions(league);
+            currentQuestionIndex = 0;
+            score = 0;
+            mistakes = 0;
+            elapsedSeconds = 0;
+            inputLocked = false;
+
+            clearInterval(loopAnim);
+            clearConfetti();
+            hideCallout();
+            stopCheerAudio();
+            stopAudio('audio-victory');
+
+            ['victory_pose.png', 'victory_run.png', 'victory_jump.png'].forEach(src => {
+                const img = new Image();
+                img.src = src;
+            });
+
+            document.getElementById('game-wrapper').classList.remove('sent-off-filter');
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+
+            document.getElementById('hud-league').innerText = LEAGUE_LABELS[league];
+
+            playAudio('audio-theme');
+
+            updateHUD();
+            startTimer();
+            loadQuestion();
+        }
+
+        function startNextLeague() {
+            if (currentLeague === 'youth') startGame('pro');
+            else if (currentLeague === 'pro') startGame('champions');
+            else startGame('champions');
+        }
+
+        function updateHUD() {
+            document.getElementById('score-display').innerText = `${score} - 0`;
+
+            document.querySelectorAll('#goal-pips .goal-pip').forEach((pip, idx) => {
+                pip.classList.toggle('scored', idx < score);
+            });
+
+            document.getElementById('pip-warn').className = 'disc-pip' + (mistakes >= 1 ? ' warn-lit' : '');
+            document.getElementById('pip-yellow').className = 'disc-pip' + (mistakes >= 2 ? ' yellow-lit' : '');
+            document.getElementById('pip-red').className = 'disc-pip' + (mistakes >= 3 ? ' red-lit' : '');
+        }
+
+        function resetPositions() {
+            document.getElementById('striker').style.left = '42px';
+            document.getElementById('ball').style.left = '142px';
+            document.getElementById('ball').style.bottom = '14px';
+            document.getElementById('ball').style.transform = 'rotate(0deg)';
+            document.getElementById('goalie').style.transform = 'translateX(0)';
+        }
+
+        function renderCycleTracker(mode) {
+            const tracker = document.getElementById('cycle-tracker');
+            if (mode === 'setup') {
+                const hasShift = activeQuestion.shiftNeeded > 0;
+                const hasRaise = activeQuestion.shiftedDec > 0;
+                let html = '';
+                if (hasShift) {
+                    html += `<span class="cycle-step" id="cyc-shiftDivisor">1. SHIFT DIVISOR</span><span class="cycle-arrow">➔</span>`;
+                    html += `<span class="cycle-step" id="cyc-shiftDividend">2. SHIFT DIVIDEND</span>`;
+                    if (hasRaise) html += `<span class="cycle-arrow">➔</span><span class="cycle-step" id="cyc-raiseDot">3. RAISE DOT ▲</span>`;
+                } else {
+                    html += `<span class="cycle-step" id="cyc-raiseDot">KICKOFF: RAISE THE DECIMAL POINT ▲</span>`;
+                }
+                tracker.innerHTML = html;
+            } else {
+                tracker.innerHTML = `
+                    <span class="cycle-step" id="cyc-divide">DIVIDE</span>
+                    <span class="cycle-arrow">➔</span>
+                    <span class="cycle-step" id="cyc-multiply">MULTIPLY</span>
+                    <span class="cycle-arrow">➔</span>
+                    <span class="cycle-step" id="cyc-subtract">SUBTRACT</span>
+                    <span class="cycle-arrow">➔</span>
+                    <span class="cycle-step" id="cyc-bringDown">BRING DOWN</span>
+                `;
+            }
+        }
+
+        function highlightCycle(phaseKey) {
+            document.querySelectorAll('#cycle-tracker .cycle-step').forEach(el => {
+                el.className = 'cycle-step';
+            });
+            if (phaseKey === 'remainder') {
+                const subEl = document.getElementById('cyc-subtract');
+                if (subEl) subEl.classList.add('active-remainder');
+            } else if (phaseKey === 'shiftDivisor' || phaseKey === 'shiftDividend' || phaseKey === 'raiseDot') {
+                const el = document.getElementById('cyc-' + phaseKey);
+                if (el) el.classList.add('active-setup');
+            } else {
+                const el = document.getElementById('cyc-' + phaseKey);
+                if (el) el.classList.add('active-' + phaseKey);
+            }
+        }
+
+        function loadQuestion() {
+            activeQuestion = questions[currentQuestionIndex];
+            currentStep = 1;
+            currentShiftCount = 0;
+            dotRaised = false;
+            inputLocked = false;
+            resetPositions();
+
+            // Precompute exact DMSB column strings for the shifted dividend
+            const divdDigits = activeQuestion.shiftedDivdStr.replace('.', '');
+            activeQuestion.totalLen = divdDigits.length + 1; // col 0 is space for minus sign
+            activeQuestion.divdRowStr = ' ' + divdDigits;
+            activeQuestion.alignABEnd = activeQuestion.totalLen - 2;
+            activeQuestion.alignC = activeQuestion.totalLen - 1;
+            activeQuestion.dotAfterIdx = activeQuestion.shiftedDec > 0
+                ? (activeQuestion.totalLen - 1 - activeQuestion.shiftedDec)
+                : -1;
+
+            const bringDownDisplay = activeQuestion.s1 === 0
+                ? ('0' + activeQuestion.C)
+                : activeQuestion.NewNum.toString();
+
+            // Quotient strings (when shiftedDec === 2, leading '0' sits right before the raised decimal point!)
+            const leadZeroPrefix = activeQuestion.shiftedDec === 2 ? '0' : '';
+            activeQuestion.qEmptyStr = Array(activeQuestion.totalLen).fill(' ').join('');
+            activeQuestion.qZeroStr = activeQuestion.shiftedDec === 2
+                ? buildStr('0', activeQuestion.dotAfterIdx, activeQuestion.totalLen)
+                : activeQuestion.qEmptyStr;
+            activeQuestion.q1Str = buildStr(leadZeroPrefix + activeQuestion.q1.toString(), activeQuestion.alignABEnd, activeQuestion.totalLen);
+            activeQuestion.q2Str = buildStr(leadZeroPrefix + activeQuestion.q1.toString() + activeQuestion.q2.toString(), activeQuestion.alignC, activeQuestion.totalLen);
+
+            activeQuestion.m1Str = buildStr('-' + (activeQuestion.div * activeQuestion.q1).toString(), activeQuestion.alignABEnd, activeQuestion.totalLen);
+            activeQuestion.s1Str = buildStr(activeQuestion.s1.toString(), activeQuestion.alignABEnd, activeQuestion.totalLen);
+            activeQuestion.s1cStr = buildStr(bringDownDisplay, activeQuestion.alignC, activeQuestion.totalLen);
+            activeQuestion.m2Str = buildStr('-' + (activeQuestion.div * activeQuestion.q2).toString(), activeQuestion.alignC, activeQuestion.totalLen);
+            activeQuestion.remStr = buildStr(activeQuestion.rem.toString(), activeQuestion.alignC, activeQuestion.totalLen);
+
+            // Start in Kickoff Setup if shift or raise is needed
+            if (activeQuestion.shiftNeeded > 0) {
+                enterShiftDivisorPhase();
+            } else if (activeQuestion.shiftedDec > 0) {
+                enterRaiseDotPhase();
+            } else {
+                enterDMSBPhase();
+            }
+        }
+
+        // --- KICKOFF SETUP PHASE 1: SHIFT DIVISOR ---
+        function enterShiftDivisorPhase() {
+            currentPhase = 'shiftDivisor';
+            currentShiftCount = 0;
+            renderCycleTracker('setup');
+            highlightCycle('shiftDivisor');
+
+            document.getElementById('dmsb-actions').style.display = 'none';
+            document.getElementById('keypad-panel').style.display = 'none';
+            document.getElementById('setup-actions').style.display = 'flex';
+            document.getElementById('kickoff-panel').style.display = 'flex';
+            document.getElementById('shift-btn-row').style.display = 'flex';
+            document.getElementById('raise-preview-box').style.display = 'none';
+
+            const confirmBtn = document.getElementById('setup-confirm-btn');
+            confirmBtn.className = 'action-btn btn-setup-confirm';
+            confirmBtn.innerText = '✅ LOCK DIVISOR!';
+
+            renderShiftBoard();
+            setPrompt(
+                `KICKOFF: Shift the divisor (${activeQuestion.origDivStr}) right until it becomes a WHOLE number!`,
+                `💡 Hint: Tap SHIFT ▶ ${activeQuestion.shiftNeeded} time${activeQuestion.shiftNeeded > 1 ? 's' : ''} to turn ${activeQuestion.origDivStr} into ${activeQuestion.div}.`,
+                colors.setup
+            );
+        }
+
+        // --- KICKOFF SETUP PHASE 2: MATCH SHIFT ON DIVIDEND ---
+        function enterShiftDividendPhase() {
+            currentPhase = 'shiftDividend';
+            currentShiftCount = 0;
+            highlightCycle('shiftDividend');
+
+            const confirmBtn = document.getElementById('setup-confirm-btn');
+            confirmBtn.className = 'action-btn btn-setup-confirm';
+            confirmBtn.innerText = '✅ LOCK DIVIDEND!';
+
+            renderShiftBoard();
+            const n = activeQuestion.shiftNeeded;
+            setPrompt(
+                `MATCH SHIFT: You shifted the divisor ${n} place${n > 1 ? 's' : ''} right — shift the dividend (${activeQuestion.origDivdStr}) the same!`,
+                `💡 Hint: Tap SHIFT ▶ ${n} time${n > 1 ? 's' : ''} to turn ${activeQuestion.origDivdStr} into ${activeQuestion.shiftedDivdStr}.`,
+                colors.bringDown
+            );
+        }
+
+        function renderShiftBoard() {
+            const divHTML = (currentPhase === 'shiftDivisor')
+                ? formatShiftHTML(activeQuestion.origDivStr, currentShiftCount)
+                : String(activeQuestion.div);
+
+            const divdHTML = (currentPhase === 'shiftDividend')
+                ? formatShiftHTML(activeQuestion.origDivdStr, currentShiftCount)
+                : activeQuestion.origDivdStr;
+
+            document.getElementById('kickoff-badge').innerText = `SHIFTS RIGHT: ${currentShiftCount}`;
+
+            const divCls = currentPhase === 'shiftDivisor' ? 'board-divisor shift-active' : 'board-divisor';
+            const divdCls = currentPhase === 'shiftDividend' ? 'row-dividend shift-active' : 'row-dividend';
+
+            document.getElementById('math-problem-container').innerHTML = `
+                <div class="orig-equation-strip">ORIGINAL: <span>${activeQuestion.origDivdStr} ÷ ${activeQuestion.origDivStr}</span></div>
+                <div class="board-flex">
+                    <div class="${divCls}">${divHTML}</div>
+                    <div class="board-cols">
+                        <div class="row-quotient">&nbsp;</div>
+                        <div class="${divdCls}" style="padding: 2px 10px;">${divdHTML}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function adjustShift(delta) {
+            if (inputLocked) return;
+            if (currentPhase !== 'shiftDivisor' && currentPhase !== 'shiftDividend') return;
+            const next = currentShiftCount + delta;
+            if (next < 0 || next > 3) return;
+            currentShiftCount = next;
+            renderShiftBoard();
+        }
+
+        // --- KICKOFF SETUP PHASE 3: RAISE THE ROOF (SHOOT DECIMAL UP) ---
+        function enterRaiseDotPhase() {
+            currentPhase = 'raiseDot';
+            dotRaised = false;
+            renderCycleTracker('setup');
+            highlightCycle('raiseDot');
+
+            document.getElementById('dmsb-actions').style.display = 'none';
+            document.getElementById('keypad-panel').style.display = 'none';
+            document.getElementById('setup-actions').style.display = 'flex';
+            document.getElementById('kickoff-panel').style.display = 'flex';
+            document.getElementById('shift-btn-row').style.display = 'none';
+            document.getElementById('raise-preview-box').style.display = 'block';
+            document.getElementById('kickoff-badge').innerText = 'STEP: RAISE THE DOT';
+
+            const confirmBtn = document.getElementById('setup-confirm-btn');
+            confirmBtn.className = 'action-btn btn-raise-dot';
+            confirmBtn.innerText = '▲ RAISE DECIMAL POINT!';
+
+            renderDMSBBoard(false);
+            setPrompt(
+                `RAISE THE ROOF: Shoot the decimal point straight up onto the quotient bar before dividing!`,
+                `💡 Hint: Tap ▲ RAISE DECIMAL POINT so the dot lines up right above ${activeQuestion.shiftedDivdStr}.`,
+                colors.raise
+            );
+        }
+
+        function confirmSetupStep() {
+            if (inputLocked) return;
+            const mySession = sessionId;
+
+            if (currentPhase === 'shiftDivisor') {
+                if (currentShiftCount === activeQuestion.shiftNeeded) {
+                    playAudio('audio-kick');
+                    enterShiftDividendPhase();
+                } else {
+                    handleFoul();
+                }
+            } else if (currentPhase === 'shiftDividend') {
+                if (currentShiftCount === activeQuestion.shiftNeeded) {
+                    playAudio('audio-kick');
+                    if (activeQuestion.shiftedDec > 0) {
+                        enterRaiseDotPhase();
+                    } else {
+                        enterDMSBPhase();
+                    }
+                } else {
+                    handleFoul();
+                }
+            } else if (currentPhase === 'raiseDot') {
+                inputLocked = true;
+                dotRaised = true;
+                playAudio('audio-kick');
+                renderDMSBBoard(true);
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    inputLocked = false;
+                    enterDMSBPhase();
+                }, 480);
+            }
+        }
+
+        // --- DMSB BOARD RENDERING & PHASE ---
+        function renderDMSBBoard(withRaisedDot) {
+            const origTag = activeQuestion.shiftNeeded > 0
+                ? `<div class="orig-equation-strip">ORIGINAL: <span>${activeQuestion.origDivdStr} ÷ ${activeQuestion.origDivStr}</span> ➔ READY: <span>${activeQuestion.shiftedDivdStr} ÷ ${activeQuestion.div}</span></div>`
+                : `<div class="orig-equation-strip">PROBLEM: <span>${activeQuestion.origDivdStr} ÷ ${activeQuestion.origDivStr}</span></div>`;
+
+            const qStartStr = withRaisedDot ? activeQuestion.qZeroStr : activeQuestion.qEmptyStr;
+            const qHtml = withRaisedDot
+                ? makeSpans(qStartStr, colors.divide, activeQuestion.dotAfterIdx, 'dot-raised', false)
+                : makeSpans(qStartStr, colors.divide, activeQuestion.dotAfterIdx, '', activeQuestion.shiftedDec > 0);
+
+            const divdDotClass = withRaisedDot ? '' : 'dot-pulse';
+            const divdHtml = makeSpans(activeQuestion.divdRowStr, '#ffffff', activeQuestion.dotAfterIdx, divdDotClass, false);
+
+            document.getElementById('math-problem-container').innerHTML = `
+                ${origTag}
+                <div class="board-flex">
+                    <div class="board-divisor">${activeQuestion.div}</div>
+                    <div class="board-cols">
+                        <div class="math-row-wrap row-quotient" id="row-q-wrap">
+                            <div id="row-q" style="display:flex;">${qHtml}</div>
+                        </div>
+                        <div class="math-row-wrap row-dividend">${divdHtml}</div>
+                        <div class="math-row-wrap row-sub-line" id="row-m1" style="display: none;"></div>
+                        <div class="math-row-wrap" id="row-s1" style="display: none;"></div>
+                        <div class="math-row-wrap row-sub-line" id="row-m2" style="display: none;"></div>
+                        <div class="math-row-wrap" id="row-rem" style="display: none;"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function enterDMSBPhase() {
+            currentPhase = 'dmsb';
+            currentStep = 1;
+            renderCycleTracker('dmsb');
+
+            document.getElementById('setup-actions').style.display = 'none';
+            document.getElementById('kickoff-panel').style.display = 'none';
+            document.getElementById('dmsb-actions').style.display = 'flex';
+            document.getElementById('keypad-panel').style.display = 'grid';
+
+            renderDMSBBoard(activeQuestion.shiftedDec > 0);
+            loadStepPrompt();
+        }
+
+        function setPrompt(promptText, hintText, color) {
+            const promptEl = document.getElementById('step-prompt');
+            const inputEl = document.getElementById('player-input');
+            const boardEl = document.getElementById('math-problem-container');
+
+            activeQuestion.currentPrompt = promptText;
+            activeQuestion.hint = hintText;
+            activeQuestion.currentColor = color;
+
+            promptEl.innerText = promptText;
+            promptEl.style.color = color;
+            promptEl.style.borderColor = color;
+            inputEl.style.borderColor = color;
+            boardEl.style.borderColor = color;
+            boardEl.style.boxShadow = `0 12px 28px rgba(0, 0, 0, 0.72), 0 0 22px ${color}55`;
+        }
+
+        function loadStepPrompt() {
+            document.getElementById('player-input').value = '';
+
+            let promptText = '';
+            let hintText = '';
+            let expected = 0;
+            let color = colors.divide;
+            let phase = 'divide';
+
+            switch (currentStep) {
+                case 1:
+                    promptText = `DIVIDE: How many times does ${activeQuestion.div} go into ${activeQuestion.AB}?`;
+                    hintText = `💡 Hint: Ignore the dot now (it's already on the roof)! Count by ${activeQuestion.div}s up to ${activeQuestion.AB}.`;
+                    expected = activeQuestion.q1;
+                    color = colors.divide;
+                    phase = 'divide';
+                    break;
+                case 2:
+                    promptText = `MULTIPLY: ${activeQuestion.div} × ${activeQuestion.q1} = ?`;
+                    hintText = `💡 Hint: Multiply the divisor (${activeQuestion.div}) by your top digit (${activeQuestion.q1}).`;
+                    expected = activeQuestion.div * activeQuestion.q1;
+                    color = colors.multiply;
+                    phase = 'multiply';
+                    break;
+                case 3:
+                    promptText = `SUBTRACT: ${activeQuestion.AB} − ${activeQuestion.div * activeQuestion.q1} = ?`;
+                    hintText = `💡 Hint: Find the difference: ${activeQuestion.AB} − ${activeQuestion.div * activeQuestion.q1}.`;
+                    expected = activeQuestion.s1;
+                    color = colors.subtract;
+                    phase = 'subtract';
+                    break;
+                case 4:
+                    promptText = `BRING DOWN: Bring down ${activeQuestion.C} next to ${activeQuestion.s1}. What's the new number?`;
+                    hintText = `💡 Hint: Put ${activeQuestion.C} beside ${activeQuestion.s1} → type ${activeQuestion.NewNum}.`;
+                    expected = activeQuestion.NewNum;
+                    color = colors.bringDown;
+                    phase = 'bringDown';
+                    break;
+                case 5:
+                    promptText = `DIVIDE: How many times does ${activeQuestion.div} go into ${activeQuestion.NewNum}?`;
+                    hintText = `💡 Hint: If ${activeQuestion.div} is bigger than ${activeQuestion.NewNum}, type 0! Otherwise count by ${activeQuestion.div}s.`;
+                    expected = activeQuestion.q2;
+                    color = colors.divide;
+                    phase = 'divide';
+                    break;
+                case 6:
+                    promptText = `MULTIPLY: ${activeQuestion.div} × ${activeQuestion.q2} = ?`;
+                    hintText = `💡 Hint: Multiply ${activeQuestion.div} × ${activeQuestion.q2} to write under ${activeQuestion.NewNum}.`;
+                    expected = activeQuestion.div * activeQuestion.q2;
+                    color = colors.multiply;
+                    phase = 'multiply';
+                    break;
+                case 7:
+                    promptText = `FINAL SUBTRACT: ${activeQuestion.NewNum} − ${activeQuestion.div * activeQuestion.q2} = ? (Last digit — shoot for goal!)`;
+                    hintText = `💡 Hint: Subtract ${activeQuestion.NewNum} − ${activeQuestion.div * activeQuestion.q2}. We stop here — no adding zeros!`;
+                    expected = activeQuestion.rem;
+                    color = colors.remainder;
+                    phase = 'remainder';
+                    break;
+            }
+
+            activeQuestion.expected = expected;
+            setPrompt(promptText, hintText, color);
+            highlightCycle(phase);
+        }
+
+        function showHint() {
+            if (inputLocked || !activeQuestion) return;
+            const promptEl = document.getElementById('step-prompt');
+            promptEl.innerText = activeQuestion.hint;
+            promptEl.style.color = '#ffd700';
+            promptEl.style.borderColor = '#ffd700';
+        }
+
+        function checkAnswer() {
+            if (inputLocked || currentPhase !== 'dmsb') return;
+            const val = document.getElementById('player-input').value;
+            if (val === '') return;
+
+            const userInput = parseInt(val, 10);
+            if (userInput === activeQuestion.expected) {
+                advancePlay();
+            } else {
+                handleFoul();
+            }
+        }
+
+        function handleFoul() {
+            const mySession = sessionId;
+            mistakes++;
+            updateHUD();
+            playAudio('audio-whistle');
+
+            const wrapper = document.getElementById('game-wrapper');
+            wrapper.classList.remove('shake-error');
+            void wrapper.offsetWidth;
+            wrapper.classList.add('shake-error');
+
+            const promptEl = document.getElementById('step-prompt');
+            document.getElementById('player-input').value = '';
+
+            if (mistakes === 1) {
+                promptEl.innerText = '⚠️ REFEREE WARNING! Check your step or tap HINT!';
+                promptEl.style.color = '#ff9f43';
+                promptEl.style.borderColor = '#ff9f43';
+
+                showCallout(`
+                    <div class="ref-card-popup" style="--cardcolor:#ff9f43; --cardglow:rgba(255,159,67,0.75);">
+                        <div class="ref-card-title">⚠️ WARNING!</div>
+                        <div class="ref-card-sub">Next foul is a Yellow Card!</div>
+                    </div>
+                `, 1150);
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    promptEl.innerText = activeQuestion.currentPrompt;
+                    promptEl.style.color = activeQuestion.currentColor;
+                    promptEl.style.borderColor = activeQuestion.currentColor;
+                }, 1250);
+            } else if (mistakes === 2) {
+                promptEl.innerText = '🟨 YELLOW CARD! 1 more foul = RED CARD!';
+                promptEl.style.color = '#ffd700';
+                promptEl.style.borderColor = '#ffd700';
+
+                showCallout(`
+                    <div class="ref-card-popup" style="--cardcolor:#ffd700; --cardglow:rgba(255,215,0,0.85);">
+                        <div class="ref-card-rect"></div>
+                        <div class="ref-card-title">YELLOW CARD!</div>
+                        <div class="ref-card-sub">Be careful — 1 more foul and you're sent off!</div>
+                    </div>
+                `, 1350);
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    promptEl.innerText = activeQuestion.currentPrompt;
+                    promptEl.style.color = activeQuestion.currentColor;
+                    promptEl.style.borderColor = activeQuestion.currentColor;
+                }, 1450);
+            } else {
+                inputLocked = true;
+                stopTimer();
+                stopAudio('audio-theme');
+
+                promptEl.innerText = '🟥 RED CARD — SENT OFF!';
+                promptEl.style.color = '#ff3b5c';
+                promptEl.style.borderColor = '#ff3b5c';
+
+                showCallout(`
+                    <div class="ref-card-popup" style="--cardcolor:#ff2a55; --cardglow:rgba(255,42,85,0.9);">
+                        <div class="ref-card-rect"></div>
+                        <div class="ref-card-title">RED CARD!</div>
+                        <div class="ref-card-sub">SENT OFF — MATCH OVER</div>
+                    </div>
+                `, 1250);
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    loseGame();
+                }, 1300);
+            }
+        }
+
+        function advancePlay() {
+            const mySession = sessionId;
+            const dotIdx = activeQuestion.dotAfterIdx;
+
+            if (currentStep === 1) {
+                document.getElementById('row-q').innerHTML = makeSpans(activeQuestion.q1Str, colors.divide, dotIdx, 'dot-raised');
+            } else if (currentStep === 2) {
+                document.getElementById('row-m1').innerHTML = makeSpans(activeQuestion.m1Str, colors.multiply);
+                document.getElementById('row-m1').style.display = 'flex';
+            } else if (currentStep === 3) {
+                document.getElementById('row-s1').innerHTML = makeSpans(activeQuestion.s1Str, colors.subtract);
+                document.getElementById('row-s1').style.display = 'flex';
+            } else if (currentStep === 4) {
+                document.getElementById('row-s1').innerHTML = makeSpans(activeQuestion.s1cStr, colors.bringDown);
+            } else if (currentStep === 5) {
+                document.getElementById('row-q').innerHTML = makeSpans(activeQuestion.q2Str, colors.divide, dotIdx, 'dot-raised');
+            } else if (currentStep === 6) {
+                document.getElementById('row-m2').innerHTML = makeSpans(activeQuestion.m2Str, colors.multiply);
+                document.getElementById('row-m2').style.display = 'flex';
+            } else if (currentStep === 7) {
+                document.getElementById('row-rem').innerHTML = makeSpans(activeQuestion.remStr, colors.remainder);
+                document.getElementById('row-rem').style.display = 'flex';
+
+                // Auto-lock remainder badge on quotient bar if remainder > 0 (no annexing zeros!)
+                if (activeQuestion.rem > 0) {
+                    const qWrap = document.getElementById('row-q-wrap');
+                    const badge = document.createElement('span');
+                    badge.className = 'rem-badge';
+                    badge.innerText = `R ${activeQuestion.rem}`;
+                    qWrap.appendChild(badge);
+                }
+            }
+
+            const striker = document.getElementById('striker');
+            const ball = document.getElementById('ball');
+            const goalie = document.getElementById('goalie');
+
+            if (currentStep < 7) {
+                playAudio('audio-kick');
+                const moveAmount = currentStep * 82;
+                striker.style.left = (42 + moveAmount) + 'px';
+                ball.style.left = (142 + moveAmount) + 'px';
+                ball.style.transform = `rotate(${moveAmount * 1.6}deg)`;
+                goalie.style.transform = (currentStep % 2 === 0) ? 'translateX(-22px)' : 'translateX(22px)';
+
+                currentStep++;
+                loadStepPrompt();
+            } else {
+                // GOAL SCORED!
+                inputLocked = true;
+                score++;
+                updateHUD();
+
+                if (score >= GOALS_TO_WIN) {
+                    stopTimer();
+                }
+
+                const finalAnswerText = activeQuestion.rem > 0
+                    ? `${activeQuestion.qDisplayStr} R ${activeQuestion.rem}`
+                    : activeQuestion.qDisplayStr;
+
+                const promptEl = document.getElementById('step-prompt');
+                promptEl.innerText = `⚽ GOOOAAALLLL! Answer: ${finalAnswerText} (${score} - 0)`;
+                promptEl.style.color = '#4affb0';
+                promptEl.style.borderColor = '#4affb0';
+                document.getElementById('player-input').value = '';
+
+                ball.style.left = '910px';
+                ball.style.bottom = '130px';
+                ball.style.transform = 'rotate(1080deg)';
+                goalie.style.transform = 'translateX(-95px) rotate(-14deg)';
+
+                playAudio('audio-kick');
+                setTimeout(() => {
+                    if (mySession === sessionId) playAudio('audio-net');
+                }, 260);
+
+                stopCheerAudio();
+                playAudio('audio-cheer');
+                cheerTimeout = setTimeout(() => {
+                    stopAudio('audio-cheer');
+                    cheerTimeout = null;
+                }, 4800);
+
+                showCallout(`<div class="goal-banner">⚽ GOOOAAALLLL! (${finalAnswerText}) ⚽</div>`, 2150);
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < GOALS_TO_WIN) {
+                        loadQuestion();
+                    } else {
+                        winGame();
+                    }
+                }, 2400);
+            }
+        }
+
+        function winGame() {
+            stopTimer();
+            stopCheerAudio();
+            stopAudio('audio-theme');
+            hideCallout();
+
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'flex';
+
+            playAudio('audio-victory');
+
+            const key = BEST_KEYS[currentLeague];
+            const prevBest = parseInt(localStorage.getItem(key), 10);
+            let isNewRecord = false;
+            let bestTime = elapsedSeconds;
+
+            if (isNaN(prevBest) || elapsedSeconds < prevBest) {
+                localStorage.setItem(key, elapsedSeconds);
+                isNewRecord = true;
+                bestTime = elapsedSeconds;
+            } else {
+                bestTime = prevBest;
+            }
+
+            const stars = Math.max(1, 3 - mistakes);
+            const discLabel = mistakes === 0 ? 'CLEAN' : (mistakes === 1 ? 'WARNING' : '🟨 YELLOW');
+            const discColor = mistakes === 0 ? '#4affb0' : (mistakes === 1 ? '#ff9f43' : '#ffd700');
+
+            document.getElementById('win-league-label').innerText = `${LEAGUE_LABELS[currentLeague]} WINNERS • FINAL SCORE 3 - 0`;
+            document.getElementById('stars-earned').innerText = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+            document.getElementById('win-time').innerText = formatTime(elapsedSeconds);
+            document.getElementById('win-best').innerText = formatTime(bestTime);
+            document.getElementById('win-disc').innerText = discLabel;
+            document.getElementById('win-disc').style.color = discColor;
+            document.getElementById('record-badge').style.display = isNewRecord ? 'inline-block' : 'none';
+
+            const nextBtn = document.getElementById('btn-next-league');
+            if (currentLeague === 'youth') nextBtn.innerText = 'NEXT: PRO CUP ▶';
+            else if (currentLeague === 'pro') nextBtn.innerText = 'NEXT: DECIMAL CUP ▶';
+            else nextBtn.innerText = 'NEW DECIMAL CUP MATCH ▶';
+
+            const anim = document.getElementById('celebration-anim');
+            const frames = ['victory_pose.png', 'victory_run.png', 'victory_jump.png'];
+            let frameIdx = 0;
+            anim.src = frames[0];
+            anim.style.transform = 'translateY(0px)';
+
+            clearInterval(loopAnim);
+            loopAnim = setInterval(() => {
+                frameIdx = (frameIdx + 1) % frames.length;
+                anim.src = frames[frameIdx];
+                anim.style.transform = (frameIdx === 2) ? 'translateY(-32px)' : 'translateY(0px)';
+            }, 420);
+
+            triggerStadiumConfetti();
+        }
+
+        function loseGame() {
+            stopTimer();
+            stopCheerAudio();
+            stopAudio('audio-theme');
+            hideCallout();
+
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('game-wrapper').classList.add('sent-off-filter');
+            document.getElementById('lose-screen').style.display = 'flex';
+        }
+
+        function triggerStadiumConfetti() {
+            clearConfetti();
+            const symbols = ['⚽', '🏆', '✨', '⭐', '⚽'];
+            for (let i = 0; i < 60; i++) {
+                const p = document.createElement('div');
+                p.className = 'stadium-particle';
+                p.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+                p.style.left = (Math.random() * 96) + 'vw';
+
+                const duration = Math.random() * 2.6 + 2.3;
+                const delay = Math.random() * 2.2;
+                p.style.animationDuration = duration + 's';
+                p.style.animationDelay = delay + 's';
+
+                document.body.appendChild(p);
+                const tid = setTimeout(() => p.remove(), (duration + delay) * 1000);
+                confettiTimeouts.push(tid);
+            }
+        }
+
+        function resetToStart() {
+            sessionId++;
+            inputLocked = false;
+            stopTimer();
+            stopCheerAudio();
+            stopAudio('audio-theme');
+            stopAudio('audio-victory');
+            clearInterval(loopAnim);
+            clearConfetti();
+            hideCallout();
+
+            document.getElementById('game-wrapper').classList.remove('sent-off-filter');
+            document.getElementById('celebration-anim').style.transform = 'translateY(0px)';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+
+            refreshBestTimesUI();
+        }
+    </script>
+</body>
+</html>
