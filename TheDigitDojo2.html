@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1060">
+    <title>The Digit Dojo 2: Power Strike | MathStation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            overflow: auto;
+        }
+
+        body {
+            margin: 0;
+            padding: 16px 16px 48px 16px;
+            background: radial-gradient(circle at top, #18133a 0%, #060512 100%);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            width: 100%;
+            min-width: fit-content;
+            min-height: 100vh;
+            overflow: auto;
+        }
+
+        #game-wrapper {
+            width: 1020px;
+            height: 700px;
+            max-width: none;
+            max-height: none;
+            margin: auto;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid #ffd700;
+            border-radius: 16px;
+            box-shadow: 0 0 36px rgba(255, 215, 0, 0.35), 0 0 65px rgba(255, 42, 85, 0.25);
+            background-color: #0b0a1c;
+        }
+
+        /* Background Stage Behind Overlays */
+        #stage-backdrop {
+            position: absolute;
+            inset: 0;
+            background-image: url('dojo_night_stage.jpg'), url('dojo_night_stage.png'), url('stage.jpg');
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+            transition: filter 0.6s ease;
+        }
+
+        #game-wrapper.defeated-filter #stage-backdrop {
+            filter: grayscale(85%) contrast(1.25) brightness(0.42);
+        }
+
+        /* Gameplay Container */
+        #game-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+        }
+
+        /* Top HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: rgba(10, 9, 26, 0.92);
+            border-bottom: 3px solid rgba(255, 215, 0, 0.55);
+            backdrop-filter: blur(5px);
+            z-index: 40;
+        }
+
+        .health-container {
+            width: 30%;
+        }
+
+        .name-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .name-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 4px #000;
+        }
+
+        .hp-pct {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #d7deef;
+        }
+
+        .health-bar-bg {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #ffffff;
+            border-radius: 7px;
+            overflow: hidden;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8);
+        }
+
+        .health-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #00c853, #4affb0);
+            transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 12px rgba(74, 255, 176, 0.6);
+        }
+
+        #enemy-health-fill {
+            background: linear-gradient(90deg, #ff1e56, #ff6b35);
+            box-shadow: 0 0 12px rgba(255, 42, 85, 0.65);
+        }
+
+        .hud-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 245px;
+        }
+
+        .hud-top-stats {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .belt-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 3px 9px;
+            border-radius: 6px;
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.14);
+        }
+
+        .round-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.12);
+            border: 1.5px solid rgba(0, 240, 255, 0.5);
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+
+        .score-combo-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15.5px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.55);
+        }
+
+        .score-text span {
+            color: #ffd700;
+        }
+
+        #combo-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ff9f1c, #ff2a55);
+            color: #ffffff;
+            border: 1.5px solid #ffffff;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 0.2s, transform 0.2s;
+            box-shadow: 0 0 12px rgba(255, 159, 28, 0.85);
+        }
+
+        #combo-badge.active {
+            opacity: 1;
+            transform: scale(1);
+            animation: comboPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes comboPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+
+        .hud-tools {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            background: rgba(255, 215, 0, 0.16);
+            border: 2px solid rgba(255, 215, 0, 0.7);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.1s;
+        }
+
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* Battle Arena */
+        .arena {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 0 60px 14px 60px;
+            background-image: url('dojo_night_stage.jpg'), url('dojo_night_stage.png'), url('stage.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .arena::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(8, 8, 24, 0.42) 0%, rgba(8, 8, 24, 0.08) 55%, rgba(8, 8, 24, 0.48) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Center Battle Equation Card */
+        .battle-equation-card {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 18;
+            background: rgba(10, 9, 28, 0.92);
+            border: 3px solid #ffd700;
+            border-radius: 16px;
+            padding: 10px 28px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 8px 26px rgba(0, 0, 0, 0.72), 0 0 22px rgba(255, 215, 0, 0.35);
+            backdrop-filter: blur(6px);
+            min-width: 440px;
+        }
+
+        .eq-mode-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10.5px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            color: #0b0a1c;
+            background: linear-gradient(90deg, #4affb0, #00f0ff);
+            padding: 2px 12px;
+            border-radius: 999px;
+        }
+
+        .eq-main-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .eq-dec {
+            color: #4affb0;
+            text-shadow: 0 0 14px rgba(74, 255, 176, 0.65);
+        }
+
+        .eq-times {
+            color: #ffffff;
+            font-size: 26px;
+        }
+
+        .eq-pow {
+            color: #ffd700;
+            text-shadow: 0 0 16px rgba(255, 215, 0, 0.75);
+        }
+
+        .eq-pow sup {
+            font-size: 21px;
+            color: #ff5c77;
+            margin-left: 2px;
+            text-shadow: 0 0 12px rgba(255, 92, 119, 0.95);
+        }
+
+        .eq-equals {
+            color: #c2c8e8;
+        }
+
+        .eq-result-box {
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.14);
+            border: 2px dashed #00f0ff;
+            border-radius: 10px;
+            padding: 2px 14px;
+            min-width: 72px;
+            text-align: center;
+        }
+
+        .eq-result-box.solved {
+            color: #4affb0;
+            border-style: solid;
+            border-color: #4affb0;
+            background: rgba(74, 255, 176, 0.18);
+            text-shadow: 0 0 14px rgba(74, 255, 176, 0.85);
+        }
+
+        /* Characters */
+        .character {
+            position: relative;
+            z-index: 5;
+            transition: transform 0.1s;
+        }
+
+        .char-img {
+            height: 205px;
+            width: auto;
+            display: block;
+            filter: drop-shadow(0 14px 10px rgba(0, 0, 0, 0.85));
+        }
+
+        .boss-img {
+            height: 250px;
+            width: auto;
+            display: block;
+            filter: drop-shadow(0 14px 10px rgba(0, 0, 0, 0.85));
+        }
+
+        .power-level {
+            background: rgba(10, 9, 28, 0.92);
+            color: #4affb0;
+            padding: 6px 14px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 900;
+            border-radius: 10px;
+            border: 3px solid #4affb0;
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.65), 0 0 14px rgba(74, 255, 176, 0.35);
+            z-index: 12;
+        }
+
+        #enemy-power {
+            color: #ffd700;
+            border-color: #ff2a55;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.65), 0 0 14px rgba(255, 42, 85, 0.45);
+        }
+
+        #enemy-power sup {
+            font-size: 13px;
+            color: #ff5c77;
+            margin-left: 1px;
+        }
+
+        /* Combat Animations */
+        @keyframes attackRight {
+            0% { transform: translateX(0) scale(1); }
+            50% { transform: translateX(220px) scale(1.1); }
+            100% { transform: translateX(0) scale(1); }
+        }
+
+        @keyframes attackLeft {
+            0% { transform: translateX(0) scale(1); }
+            50% { transform: translateX(-220px) scale(1.1); }
+            100% { transform: translateX(0) scale(1); }
+        }
+
+        @keyframes damageShake {
+            0% { transform: translate(1px, 1px) rotate(0deg); filter: brightness(1) sepia(0); }
+            20% { transform: translate(-7px, 0px) rotate(3deg); filter: brightness(0.6) sepia(1) hue-rotate(-50deg) saturate(5); }
+            40% { transform: translate(3px, -2px) rotate(-2deg); }
+            60% { transform: translate(-7px, 2px) rotate(0deg); }
+            80% { transform: translate(6px, 1px) rotate(-3deg); filter: brightness(1) sepia(0); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.85); }
+            30% { opacity: 1; transform: translateY(-35px) scale(1.15); }
+            100% { opacity: 0; transform: translateY(-105px) scale(1.3); }
+        }
+
+        .combat-text {
+            position: absolute;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            text-shadow: 3px 3px 0 #000, 0 0 16px rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+            animation: floatUp 1.3s ease-out forwards;
+            z-index: 50;
+            white-space: nowrap;
+        }
+
+        /* Controls Panel (Hybrid: Visual Shift for White Belt, Keypad for Blue & Black) */
+        .controls {
+            background: rgba(10, 9, 26, 0.96);
+            padding: 10px 20px 12px;
+            border-top: 3px solid rgba(255, 215, 0, 0.55);
+            z-index: 30;
+            min-height: 205px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 9px;
+        }
+
+        .controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            gap: 12px;
+        }
+
+        #feedback-bar {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(0, 240, 255, 0.4);
+            border-radius: 10px;
+            padding: 7px 14px;
+            font-size: 15.5px;
+            font-weight: 700;
+            color: #d6ecff;
+            text-align: center;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #feedback-bar.fb-correct { color: #4affb0; border-color: #4affb0; background: rgba(74, 255, 176, 0.12); }
+        #feedback-bar.fb-wrong { color: #ff5c77; border-color: #ff2a55; background: rgba(255, 42, 85, 0.14); }
+        #feedback-bar.fb-hint { color: #ffd700; border-color: #ffd700; background: rgba(255, 215, 0, 0.12); }
+
+        .hint-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: 2px solid #00f0ff;
+            background: linear-gradient(180deg, #0b7a75 0%, #064745 100%);
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #042928, 0 0 12px rgba(0, 240, 255, 0.35);
+            transition: transform 0.08s;
+            white-space: nowrap;
+        }
+
+        .hint-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #042928;
+        }
+
+        /* WHITE BELT: Interactive Decimal Shift Deck */
+        #shift-controls {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .shift-stage-box {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #4affb0;
+            border-radius: 12px;
+            padding: 10px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: inset 0 0 18px rgba(74, 255, 176, 0.12);
+        }
+
+        .shift-jumps-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12.5px;
+            font-weight: 900;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.14);
+            border: 1.5px solid rgba(255, 215, 0, 0.55);
+            padding: 2px 14px;
+            border-radius: 999px;
+            letter-spacing: 1px;
+        }
+
+        #shift-live-display {
+            font-family: 'Orbitron', monospace;
+            font-size: 38px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #ffffff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+        }
+
+        .shift-dot-glow {
+            color: #ffd700;
+            text-shadow: 0 0 14px #ffd700, 0 0 26px #ff9f1c;
+            display: inline-block;
+            animation: dotHop 0.75s ease-in-out infinite;
+        }
+
+        .shift-added-zero {
+            color: #4affb0;
+            text-shadow: 0 0 14px rgba(74, 255, 176, 0.95);
+            text-decoration: underline;
+        }
+
+        @keyframes dotHop {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        .shift-action-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 390px;
+        }
+
+        .shift-arrow-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .shift-btn {
+            flex: 1;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 900;
+            height: 52px;
+            border-radius: 10px;
+            border: 2.5px solid #4affb0;
+            background: linear-gradient(180deg, #165e46 0%, #0a3326 100%);
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #051c15, 0 0 14px rgba(74, 255, 176, 0.35);
+            transition: transform 0.08s, filter 0.15s;
+        }
+
+        .shift-btn:hover { filter: brightness(1.15); }
+        .shift-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .shift-btn.btn-undo {
+            border-color: #00f0ff;
+            background: linear-gradient(180deg, #164066 0%, #0a2238 100%);
+            box-shadow: 0 4px 0 #051321;
+        }
+
+        /* BLUE & BLACK BELTS: Smartboard Keypad Deck */
+        #keypad-controls {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            flex: 1;
+        }
+
+        .keypad-left {
+            width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #player-input {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 30px;
+            font-weight: 900;
+            padding: 8px 14px;
+            width: 100%;
+            height: 56px;
+            text-align: center;
+            border-radius: 10px;
+            border: 3px solid #00f0ff;
+            background: rgba(255, 255, 255, 0.95);
+            color: #0a091c;
+            pointer-events: none;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .strike-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 17px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            height: 54px;
+            width: 100%;
+            border-radius: 10px;
+            border: 2.5px solid #ffffff;
+            background: linear-gradient(90deg, #ff2a55, #ff9f1c, #ffd700);
+            color: #120810;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #7a1728, 0 0 20px rgba(255, 159, 28, 0.6);
+            transition: transform 0.08s, filter 0.15s;
+        }
+
+        .strike-btn:hover { filter: brightness(1.1); }
+        .strike-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .keypad-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 7px;
+        }
+
+        .key-btn {
+            background: linear-gradient(180deg, #25204d 0%, #141130 100%);
+            color: #ffffff;
+            border: 2px solid rgba(255, 215, 0, 0.45);
+            height: 40px;
+            font-size: 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090717;
+            transition: transform 0.08s, border-color 0.12s;
+        }
+
+        .key-btn:hover { border-color: #4affb0; }
+        .key-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .key-dot {
+            background: linear-gradient(180deg, #522382 0%, #2d114a 100%);
+            border-color: #c77dff;
+            font-size: 24px;
+        }
+
+        .key-red {
+            background: linear-gradient(180deg, #871c3a 0%, #520c20 100%);
+            border-color: rgba(255, 92, 119, 0.78);
+        }
+
+        .key-zero-wide {
+            grid-column: span 2;
+        }
+
+        /* Overlays (Start, Win, Lose) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 70;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px 26px;
+        }
+
+        #start-screen {
+            background: linear-gradient(180deg, rgba(12, 10, 30, 0.84) 0%, rgba(8, 6, 20, 0.94) 100%);
+            backdrop-filter: blur(4px);
+        }
+
+        .top-corner-nav {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .arcade-back {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #00f0ff;
+            text-decoration: none;
+            background: rgba(0, 240, 255, 0.14);
+            border: 1.5px solid #00f0ff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.95rem;
+            font-weight: 900;
+            margin: 4px 0 2px;
+            letter-spacing: 2.5px;
+            background: linear-gradient(90deg, #ffd700, #ff9f1c, #ff2a55, #4affb0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 0 #140818) drop-shadow(0 0 18px rgba(255, 215, 0, 0.55));
+        }
+
+        .game-subtitle-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #4affb0;
+            margin-bottom: 5px;
+            text-shadow: 0 0 12px rgba(74, 255, 176, 0.75);
+        }
+
+        .creator-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13.5px;
+            color: #00f0ff;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+        }
+
+        /* Briefing Card */
+        .briefing-card {
+            max-width: 810px;
+            width: 100%;
+            background: rgba(16, 14, 38, 0.9);
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            border-radius: 14px;
+            padding: 13px 18px;
+            margin-bottom: 16px;
+            text-align: left;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.55);
+        }
+
+        .briefing-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: #ffd700;
+            letter-spacing: 1.5px;
+            margin-bottom: 9px;
+            text-align: center;
+        }
+
+        .briefing-steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            font-size: 13.8px;
+            line-height: 1.45;
+            color: #ebe6fa;
+        }
+
+        .brief-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.28);
+            border-radius: 10px;
+            padding: 9px 10px;
+        }
+
+        .brief-item strong {
+            display: block;
+            color: #ffd700;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11.8px;
+            margin-bottom: 4px;
+        }
+
+        /* Belt Trial Selector */
+        .belt-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 810px;
+        }
+
+        .belt-card {
+            background: rgba(14, 12, 34, 0.94);
+            border: 2.5px solid var(--bcolor);
+            border-radius: 14px;
+            padding: 14px 12px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .belt-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 22px var(--bglow);
+        }
+
+        .belt-card:active { transform: scale(0.96); }
+
+        .belt-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16.5px;
+            font-weight: 900;
+            color: var(--bcolor);
+            letter-spacing: 0.8px;
+        }
+
+        .belt-sub {
+            font-size: 13px;
+            color: #d8d3ec;
+        }
+
+        .belt-mode-chip {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #4affb0;
+            letter-spacing: 0.7px;
+        }
+
+        .belt-best {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-top: 3px;
+        }
+
+        /* Win & Lose Screens */
+        #win-screen {
+            display: none;
+            background: rgba(10, 8, 24, 0.68);
+            backdrop-filter: blur(4px);
+        }
+
+        #lose-screen {
+            display: none;
+            background: rgba(24, 4, 12, 0.78);
+            backdrop-filter: blur(4px);
+        }
+
+        .result-card {
+            background: rgba(14, 11, 32, 0.95);
+            border: 3px solid #ffd700;
+            border-radius: 18px;
+            padding: 22px 32px;
+            max-width: 630px;
+            width: 92%;
+            box-shadow: 0 0 42px rgba(255, 215, 0, 0.45), 0 14px 40px rgba(0, 0, 0, 0.85);
+            animation: popIn 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .master-seal {
+            width: 78px;
+            height: 78px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffe47a 0%, #ff9f1c 55%, #b84a00 100%);
+            border: 3px solid #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            box-shadow: 0 0 28px rgba(255, 215, 0, 0.9), 0 0 50px rgba(255, 159, 28, 0.65);
+            animation: sealGlow 1.6s ease-in-out infinite;
+        }
+
+        @keyframes sealGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(255, 215, 0, 0.85); }
+            50% { transform: scale(1.08); box-shadow: 0 0 40px rgba(255, 215, 0, 1); }
+        }
+
+        .record-badge {
+            display: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #100818;
+            background: linear-gradient(90deg, #4affb0, #ffd700);
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .win-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.35rem;
+            font-weight: 900;
+            margin: 0 0 4px;
+            color: #ffd700;
+            text-shadow: 0 0 18px rgba(255, 215, 0, 0.85), 3px 3px 0 #000;
+            letter-spacing: 2px;
+        }
+
+        .belt-earned-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            color: #4affb0;
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+        }
+
+        .stars-earned {
+            font-size: 36px;
+            letter-spacing: 6px;
+            margin: 4px 0 12px;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.75));
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 12px 0 18px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 215, 0, 0.4);
+            border-radius: 10px;
+            padding: 10px 8px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-family: 'Orbitron', sans-serif;
+            color: #cbbfe6;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .end-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .menu-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            padding: 13px 26px;
+            border-radius: 12px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .menu-btn:hover { filter: brightness(1.12); }
+        .menu-btn:active { transform: scale(0.95); }
+
+        .btn-next-belt {
+            background: linear-gradient(90deg, #ff9f1c, #ffd700);
+            color: #140814;
+            font-weight: 900;
+            box-shadow: 0 0 22px rgba(255, 215, 0, 0.65);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #25204d 0%, #141130 100%);
+            border-color: #00f0ff;
+        }
+
+        .lose-card {
+            border-color: #ff2a55;
+            box-shadow: 0 0 38px rgba(255, 42, 85, 0.55), 0 14px 40px rgba(0, 0, 0, 0.85);
+        }
+
+        .lose-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #ff3b5c;
+            letter-spacing: 3px;
+            margin: 0 0 10px;
+            text-shadow: 0 0 20px rgba(255, 42, 85, 0.85), 3px 3px 0 #000;
+        }
+
+        .lose-desc {
+            font-size: 17px;
+            color: #f0d8de;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Falling Cherry Blossoms & Lightning Sparks */
+        @keyframes petalFall {
+            0% { transform: translateY(-60px) translateX(0) rotate(0deg); opacity: 1; }
+            50% { transform: translateY(50vh) translateX(35px) rotate(180deg); opacity: 0.95; }
+            100% { transform: translateY(110vh) translateX(-25px) rotate(360deg); opacity: 0; }
+        }
+
+        .dojo-particle {
+            position: fixed;
+            top: 0;
+            font-size: 2.3em;
+            z-index: 95;
+            pointer-events: none;
+            filter: drop-shadow(0 3px 8px rgba(255, 215, 0, 0.5));
+            animation: petalFall linear forwards;
+        }
+
+        audio { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Reused Dojo Audio Files -->
+    <audio id="audio-theme" src="dojo_theme.mp3" loop></audio>
+    <audio id="audio-hit" src="dojo_hit.mp3"></audio>
+    <audio id="audio-miss" src="dojo_miss.mp3"></audio>
+    <audio id="audio-win" src="dojo_win.mp3"></audio>
+
+    <div id="game-wrapper">
+        <!-- Night Dojo Backdrop for Overlays -->
+        <div id="stage-backdrop"></div>
+
+        <!-- START / BRIEFING SCREEN -->
+        <div id="start-screen" class="overlay">
+            <div class="top-corner-nav">
+                <a href="index.html" class="arcade-back">← MATHSTATION</a>
+                <button class="icon-btn" id="mute-btn-start" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+            </div>
+
+            <h1 class="game-title">THE DIGIT DOJO 2</h1>
+            <div class="game-subtitle-tag">⚡ POWER STRIKE (10¹ – 10⁵) ⚡</div>
+            <div class="creator-tag">Created by Mr. Mazen</div>
+
+            <div class="briefing-card">
+                <div class="briefing-title">NIGHT DOJO TRAINING — MULTIPLY DECIMALS BY POWERS OF 10</div>
+                <div class="briefing-steps">
+                    <div class="brief-item">
+                        <strong>1. READ THE POWER</strong>
+                        Watch both forms: <b>10, 100, 1,000, 10,000, 100,000</b> and exponents <b>10¹, 10², 10³, 10⁴, 10⁵</b>!
+                    </div>
+                    <div class="brief-item">
+                        <strong>2. JUMP RIGHT &amp; ADD 0s</strong>
+                        Move the decimal point <b>RIGHT</b> by the exponent (or number of zeros). Add trailing <b>0s</b> if needed!
+                    </div>
+                    <div class="brief-item">
+                        <strong>3. HYBRID BELT TRIALS</strong>
+                        <b>White Belt</b> uses visual Shift hops. <b>Blue &amp; Black Belts</b> unlock the Test Keypad!
+                    </div>
+                </div>
+            </div>
+
+            <div class="belt-row">
+                <button class="belt-card" style="--bcolor:#f0f4ff; --bglow:rgba(240,244,255,0.42);" onclick="startGame('white')">
+                    <span class="belt-name">🥋 WHITE BELT</span>
+                    <span class="belt-sub">Easy • 10¹–10³ (10–1,000)</span>
+                    <span class="belt-mode-chip">VISUAL SHIFT MODE</span>
+                    <span class="belt-best" id="best-white">BEST: 0</span>
+                </button>
+
+                <button class="belt-card" style="--bcolor:#00d2ff; --bglow:rgba(0,210,255,0.45);" onclick="startGame('blue')">
+                    <span class="belt-name">🥋 BLUE BELT</span>
+                    <span class="belt-sub">Medium • 10¹–10⁴ (to 10,000)</span>
+                    <span class="belt-mode-chip" style="color:#ffd700;">TEST KEYPAD MODE</span>
+                    <span class="belt-best" id="best-blue">BEST: 0</span>
+                </button>
+
+                <button class="belt-card" style="--bcolor:#ff9f1c; --bglow:rgba(255,159,28,0.52);" onclick="startGame('black')">
+                    <span class="belt-name">🥋 BLACK BELT</span>
+                    <span class="belt-sub">Hard • 10²–10⁵ (to 100,000)</span>
+                    <span class="belt-mode-chip" style="color:#ff5c77;">MASTER KEYPAD MODE</span>
+                    <span class="belt-best" id="best-black">BEST: 0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GAMEPLAY SCREEN -->
+        <div id="game-screen">
+            <div class="hud">
+                <div class="health-container">
+                    <div class="name-row">
+                        <span class="name-tag" style="color: #4affb0;">HERO</span>
+                        <span class="hp-pct" id="player-hp-text">100%</span>
+                    </div>
+                    <div class="health-bar-bg">
+                        <div class="health-bar-fill" id="player-health-fill"></div>
+                    </div>
+                </div>
+
+                <div class="hud-center">
+                    <div class="hud-top-stats">
+                        <span class="belt-pill" id="hud-belt">WHITE BELT</span>
+                        <span class="round-pill" id="hud-round">ROUND 1/8</span>
+                    </div>
+                    <div class="score-combo-row">
+                        <div class="score-text">SCORE: <span id="hud-score">0</span></div>
+                        <div id="combo-badge">2x COMBO!</div>
+                    </div>
+                </div>
+
+                <div class="health-container">
+                    <div class="name-row">
+                        <span class="hp-pct" id="enemy-hp-text">100%</span>
+                        <span class="name-tag" style="color: #ff5c77;">SENSEI ZERO</span>
+                    </div>
+                    <div class="health-bar-bg">
+                        <div class="health-bar-fill" id="enemy-health-fill"></div>
+                    </div>
+                </div>
+
+                <div class="hud-tools">
+                    <button class="icon-btn" id="mute-btn-hud" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                    <button class="icon-btn" onclick="showStartScreen()" title="Main Menu">🏠</button>
+                </div>
+            </div>
+
+            <div class="arena" id="arena-box">
+                <!-- Center Equation Banner -->
+                <div class="battle-equation-card">
+                    <div class="eq-mode-tag" id="eq-mode-tag">EXPONENTIAL FORM</div>
+                    <div class="eq-main-row">
+                        <span class="eq-dec" id="eq-dec">0.0</span>
+                        <span class="eq-times">×</span>
+                        <span class="eq-pow" id="eq-pow">10<sup>3</sup></span>
+                        <span class="eq-equals">=</span>
+                        <span class="eq-result-box" id="eq-result">?</span>
+                    </div>
+                </div>
+
+                <div class="character" id="player-char">
+                    <img src="hero.png" alt="Hero" class="char-img">
+                    <div class="power-level" id="player-power">0.0</div>
+                </div>
+
+                <div class="character" id="enemy-char">
+                    <img src="villain.png" alt="Sensei Zero" class="boss-img">
+                    <div class="power-level" id="enemy-power">× 10<sup>3</sup></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="controls-header">
+                    <div id="feedback-bar">Multiply the decimal by the power of 10 to strike Sensei Zero!</div>
+                    <button class="hint-btn" onclick="showHint()" type="button">💡 HINT</button>
+                </div>
+
+                <!-- WHITE BELT: Interactive Shift Controls -->
+                <div id="shift-controls">
+                    <div class="shift-stage-box">
+                        <div class="shift-jumps-pill" id="shift-jumps-pill">JUMPS RIGHT: 0</div>
+                        <div id="shift-live-display">0.0</div>
+                    </div>
+                    <div class="shift-action-stack">
+                        <div class="shift-arrow-row">
+                            <button class="shift-btn btn-undo" onclick="adjustShift(-1)" type="button">◀ UNDO</button>
+                            <button class="shift-btn" onclick="adjustShift(1)" type="button">SHIFT ▶</button>
+                        </div>
+                        <button class="strike-btn" onclick="checkShiftAnswer()" type="button">⚡ STRIKE!</button>
+                    </div>
+                </div>
+
+                <!-- BLUE & BLACK BELTS: Test Keypad Controls -->
+                <div id="keypad-controls">
+                    <div class="keypad-left">
+                        <input type="text" id="player-input" placeholder="?" readonly>
+                        <button class="strike-btn" onclick="checkKeypadAnswer()" type="button">⚡ STRIKE!</button>
+                    </div>
+
+                    <div class="keypad-grid">
+                        <button class="key-btn" onclick="pressKey('7')">7</button>
+                        <button class="key-btn" onclick="pressKey('8')">8</button>
+                        <button class="key-btn" onclick="pressKey('9')">9</button>
+                        <button class="key-btn key-dot" onclick="pressKey('.')">.</button>
+                        <button class="key-btn key-red" onclick="pressKey('B')">⌫</button>
+
+                        <button class="key-btn" onclick="pressKey('4')">4</button>
+                        <button class="key-btn" onclick="pressKey('5')">5</button>
+                        <button class="key-btn" onclick="pressKey('6')">6</button>
+                        <button class="key-btn key-zero-wide" onclick="pressKey('0')">0</button>
+
+                        <button class="key-btn" onclick="pressKey('1')">1</button>
+                        <button class="key-btn" onclick="pressKey('2')">2</button>
+                        <button class="key-btn" onclick="pressKey('3')">3</button>
+                        <button class="key-btn key-red key-zero-wide" onclick="pressKey('C')">CLEAR</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WINNING SCREEN (BELT EARNED!) -->
+        <div id="win-screen" class="overlay">
+            <div class="result-card">
+                <div class="master-seal">🥋</div>
+                <div class="record-badge" id="record-badge">★ NEW DOJO 2 HIGH SCORE! ★</div>
+                <h2 class="win-title">BELT EARNED!</h2>
+                <div class="belt-earned-sub" id="win-belt-label">WHITE BELT MASTERED!</div>
+                <div class="stars-earned" id="stars-earned">⭐⭐⭐</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">FINAL SCORE</div>
+                        <div class="stat-val" id="win-score" style="color:#ffd700;">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">BEST SCORE</div>
+                        <div class="stat-val" id="win-best" style="color:#4affb0;">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">MAX COMBO</div>
+                        <div class="stat-val" id="win-combo" style="color:#00f0ff;">0x</div>
+                    </div>
+                </div>
+
+                <div class="end-actions">
+                    <button class="menu-btn btn-next-belt" id="btn-next-belt" onclick="startNextBelt()">NEXT BELT TRIAL ▶</button>
+                    <button class="menu-btn btn-secondary" onclick="showStartScreen()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DEFEATED SCREEN -->
+        <div id="lose-screen" class="overlay">
+            <div class="result-card lose-card">
+                <h2 class="lose-title">DEFEATED!</h2>
+                <p class="lose-desc">
+                    Sensei Zero overwhelmed your Hero this time.<br>
+                    Remember: the exponent (or number of zeros) tells you how many jumps <b>RIGHT</b> to move the decimal point!
+                </p>
+                <div class="end-actions">
+                    <button class="menu-btn" style="background:linear-gradient(90deg,#ff2a55,#ff7b00);" onclick="startGame(currentBelt)">REMATCH ↺</button>
+                    <button class="menu-btn btn-secondary" onclick="showStartScreen()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ROUNDS_PER_TRIAL = 8;
+        const OVERALL_HIGH_KEY = 'digitDojo2HighScore';
+        const BELT_KEYS = {
+            white: 'digitDojo2BestWhite',
+            blue: 'digitDojo2BestBlue',
+            black: 'digitDojo2BestBlack'
+        };
+        const BELT_LABELS = {
+            white: 'WHITE BELT',
+            blue: 'BLUE BELT',
+            black: 'BLACK BELT'
+        };
+
+        let activeBattles = [];
+        let currentBelt = 'white';
+        let currentRound = 0;
+        let currentShift = 0;
+        let playerHealth = 100;
+        let enemyHealth = 100;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let hintStage = 0;
+        let isAnimating = false;
+        let isMuted = false;
+        let sessionId = 0;
+        let particleTimeouts = [];
+
+        const playerChar = document.getElementById('player-char');
+        const enemyChar = document.getElementById('enemy-char');
+        const arenaBox = document.getElementById('arena-box');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupAudioVolumes();
+            refreshBestScoresUI();
+        });
+
+        // Physical Keyboard Support (Both Shift Mode & Keypad Mode)
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-screen').style.display !== 'flex') return;
+            if (isAnimating) return;
+
+            if (currentBelt === 'white') {
+                if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+                    e.preventDefault();
+                    adjustShift(1);
+                } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+                    e.preventDefault();
+                    adjustShift(-1);
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    checkShiftAnswer();
+                } else if (e.key.toLowerCase() === 'h') {
+                    showHint();
+                }
+            } else {
+                if ((e.key >= '0' && e.key <= '9') || e.key === '.') pressKey(e.key);
+                else if (e.key === 'Backspace') pressKey('B');
+                else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') pressKey('C');
+                else if (e.key === 'Enter') checkKeypadAnswer();
+                else if (e.key.toLowerCase() === 'h') showHint();
+            }
+        });
+
+        function setupAudioVolumes() {
+            const vols = {
+                'audio-theme': 0.24,
+                'audio-hit': 0.6,
+                'audio-miss': 0.5,
+                'audio-win': 0.65
+            };
+            Object.entries(vols).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (el) el.volume = v;
+            });
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            ['audio-theme', 'audio-hit', 'audio-miss', 'audio-win'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.muted = isMuted;
+            });
+            const icon = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-btn-start').innerText = icon;
+            document.getElementById('mute-btn-hud').innerText = icon;
+        }
+
+        function playAudio(id) {
+            if (isMuted) return;
+            const audio = document.getElementById(id);
+            if (!audio) return;
+            try {
+                audio.currentTime = 0;
+                const p = audio.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (e) {}
+        }
+
+        function stopAudio(id) {
+            const audio = document.getElementById(id);
+            if (!audio) return;
+            try {
+                audio.pause();
+                audio.currentTime = 0;
+            } catch (e) {}
+        }
+
+        function formatNumber(num) {
+            return num.toLocaleString('en-US');
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // --- EXACT STRING-BASED DECIMAL × 10^exp ENGINE (ZERO FLOAT ERRORS) ---
+        function multiplyPow10Exact(decStr, exp) {
+            const parts = decStr.split('.');
+            const intPart = parts[0];
+            const fracPart = parts[1] || '';
+            const d = fracPart.length;
+            const digits = intPart + fracPart;
+
+            if (exp < d) {
+                const newFracLen = d - exp;
+                const splitIdx = digits.length - newFracLen;
+                const left = digits.slice(0, splitIdx).replace(/^0+/, '') || '0';
+                const right = digits.slice(splitIdx).replace(/0+$/, '');
+                return right === '' ? left : `${left}.${right}`;
+            } else {
+                const extraZeros = exp - d;
+                const left = digits.replace(/^0+/, '') || '0';
+                if (left === '0') return '0';
+                return left + '0'.repeat(extraZeros);
+            }
+        }
+
+        function shiftDisplayExact(decStr, k) {
+            if (k === 0) return { text: decStr, addedZeros: 0 };
+            const parts = decStr.split('.');
+            const intPart = parts[0];
+            const fracPart = parts[1] || '';
+            const d = fracPart.length;
+            const digits = intPart + fracPart;
+
+            if (k < d) {
+                const newD = d - k;
+                const splitIdx = digits.length - newD;
+                const left = digits.slice(0, splitIdx).replace(/^0+/, '') || '0';
+                const right = digits.slice(splitIdx);
+                return { text: `${left}.${right}`, addedZeros: 0 };
+            } else if (k === d) {
+                const left = digits.replace(/^0+/, '') || '0';
+                return { text: left, addedZeros: 0 };
+            } else {
+                const extra = k - d;
+                const left = digits.replace(/^0+/, '') || '0';
+                return { text: left + '0'.repeat(extra), addedZeros: extra };
+            }
+        }
+
+        function canonicalizeInput(raw) {
+            let s = raw.trim();
+            if (!/^\d*\.?\d*$/.test(s) || s === '' || s === '.') return null;
+            if (s.startsWith('.')) s = '0' + s;
+            if (s.includes('.')) {
+                const parts = s.split('.');
+                const left = parts[0].replace(/^0+/, '') || '0';
+                const right = parts[1].replace(/0+$/, '');
+                return right === '' ? left : `${left}.${right}`;
+            }
+            return s.replace(/^0+/, '') || '0';
+        }
+
+        function formatAnswerDisplay(ansStr) {
+            if (ansStr.includes('.')) {
+                const [l, r] = ansStr.split('.');
+                return Number(l).toLocaleString('en-US') + '.' + r;
+            }
+            return Number(ansStr).toLocaleString('en-US');
+        }
+
+        // Generate 8 Balanced Battles per Trial (50/50 Standard Form & Exponent Form)
+        function generateBattles(belt) {
+            const battles = [];
+            const formOrder = [true, false, true, false, true, false, true, false];
+            for (let i = formOrder.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [formOrder[i], formOrder[j]] = [formOrder[j], formOrder[i]];
+            }
+
+            let expList;
+            if (belt === 'white') {
+                expList = [1, 2, 3, 1, 2, 3, 2, 3];
+            } else if (belt === 'blue') {
+                expList = [1, 2, 3, 4, 2, 3, 4, 3];
+            } else {
+                // Black Belt: Heavy focus on 10^3, 10^4, and 10^5 (100,000)
+                expList = [2, 3, 4, 5, 3, 4, 5, 5];
+            }
+
+            for (let i = expList.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [expList[i], expList[j]] = [expList[j], expList[i]];
+            }
+
+            const usedKeys = new Set();
+
+            for (let r = 0; r < ROUNDS_PER_TRIAL; r++) {
+                const exp = expList[r];
+                const isExpForm = formOrder[r];
+                let decStr = '';
+
+                for (let tries = 0; tries < 40; tries++) {
+                    if (belt === 'white') {
+                        const pattern = randInt(1, 3);
+                        if (pattern === 1) decStr = `${randInt(1, 9)}.${randInt(1, 9)}`;
+                        else if (pattern === 2) decStr = `${randInt(1, 9)}.${randInt(0, 9)}${randInt(1, 9)}`;
+                        else decStr = `0.${randInt(1, 9)}${Math.random() < 0.5 ? randInt(1, 9) : ''}`;
+                    } else if (belt === 'blue') {
+                        const pattern = randInt(1, 4);
+                        if (pattern === 1) decStr = `${randInt(1, 19)}.${randInt(1, 9)}`;
+                        else if (pattern === 2) decStr = `${randInt(1, 9)}.${randInt(0, 9)}${randInt(1, 9)}`;
+                        else if (pattern === 3) decStr = `0.0${randInt(1, 9)}`;
+                        else decStr = `${randInt(1, 8)}.${randInt(1, 9)}${randInt(0, 9)}${randInt(1, 9)}`;
+                    } else {
+                        const pattern = randInt(1, 5);
+                        if (pattern === 1) decStr = `0.00${randInt(1, 9)}`;
+                        else if (pattern === 2) decStr = `0.0${randInt(1, 9)}${randInt(1, 9)}`;
+                        else if (pattern === 3) decStr = `${randInt(1, 15)}.0${randInt(1, 9)}`;
+                        else if (pattern === 4) decStr = `${randInt(1, 9)}.${randInt(1, 9)}${randInt(0, 9)}${randInt(1, 9)}`;
+                        else decStr = `${randInt(1, 9)}.${randInt(1, 9)}`;
+                    }
+
+                    const key = `${decStr}|${exp}`;
+                    if (!usedKeys.has(key)) {
+                        usedKeys.add(key);
+                        break;
+                    }
+                }
+
+                const stdVal = Math.pow(10, exp);
+                const stdStr = formatNumber(stdVal);
+                const powHTML = isExpForm ? `10<sup>${exp}</sup>` : stdStr;
+                const answer = multiplyPow10Exact(decStr, exp);
+
+                battles.push({
+                    decStr,
+                    exp,
+                    isExpForm,
+                    stdStr,
+                    powHTML,
+                    answer
+                });
+            }
+
+            return battles;
+        }
+
+        function refreshBestScoresUI() {
+            ['white', 'blue', 'black'].forEach(belt => {
+                const best = parseInt(localStorage.getItem(BELT_KEYS[belt]), 10) || 0;
+                const el = document.getElementById('best-' + belt);
+                if (el) el.innerText = `BEST: ${formatNumber(best)}`;
+            });
+        }
+
+        function clearParticles() {
+            particleTimeouts.forEach(t => clearTimeout(t));
+            particleTimeouts = [];
+            document.querySelectorAll('.dojo-particle').forEach(el => el.remove());
+        }
+
+        function showStartScreen() {
+            sessionId++;
+            isAnimating = false;
+            clearParticles();
+            stopAudio('audio-theme');
+            stopAudio('audio-win');
+
+            document.getElementById('game-wrapper').classList.remove('defeated-filter');
+            document.getElementById('start-screen').style.display = 'flex';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+
+            refreshBestScoresUI();
+        }
+
+        function startGame(belt) {
+            sessionId++;
+            currentBelt = belt;
+            activeBattles = generateBattles(belt);
+            currentRound = 0;
+            currentShift = 0;
+            playerHealth = 100;
+            enemyHealth = 100;
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            hintStage = 0;
+            isAnimating = false;
+
+            clearParticles();
+            stopAudio('audio-win');
+
+            document.getElementById('game-wrapper').classList.remove('defeated-filter');
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+
+            document.getElementById('hud-belt').innerText = BELT_LABELS[belt];
+
+            // Hybrid Mode Switch: White = Visual Shift, Blue & Black = Test Keypad
+            const isShiftMode = (belt === 'white');
+            document.getElementById('shift-controls').style.display = isShiftMode ? 'flex' : 'none';
+            document.getElementById('keypad-controls').style.display = isShiftMode ? 'none' : 'flex';
+
+            playAudio('audio-theme');
+
+            updateHUD();
+            loadRound();
+        }
+
+        function startNextBelt() {
+            if (currentBelt === 'white') startGame('blue');
+            else if (currentBelt === 'blue') startGame('black');
+            else startGame('black');
+        }
+
+        function updateHUD() {
+            const pHP = Math.max(0, Math.round(playerHealth));
+            const eHP = Math.max(0, Math.round(enemyHealth));
+
+            document.getElementById('player-health-fill').style.width = pHP + '%';
+            document.getElementById('enemy-health-fill').style.width = eHP + '%';
+            document.getElementById('player-hp-text').innerText = pHP + '%';
+            document.getElementById('enemy-hp-text').innerText = eHP + '%';
+
+            document.getElementById('hud-round').innerText = `ROUND ${Math.min(currentRound + 1, ROUNDS_PER_TRIAL)}/${ROUNDS_PER_TRIAL}`;
+            document.getElementById('hud-score').innerText = formatNumber(score);
+
+            const comboBadge = document.getElementById('combo-badge');
+            if (combo >= 2) {
+                comboBadge.innerText = `${combo}x COMBO!`;
+                comboBadge.classList.add('active');
+            } else {
+                comboBadge.classList.remove('active');
+            }
+        }
+
+        function setFeedback(text, styleClass) {
+            const fb = document.getElementById('feedback-bar');
+            fb.className = styleClass || '';
+            fb.innerText = text;
+        }
+
+        function loadRound() {
+            const battle = activeBattles[currentRound];
+            currentShift = 0;
+            hintStage = 0;
+            isAnimating = false;
+
+            document.getElementById('eq-mode-tag').innerText = battle.isExpForm
+                ? 'EXPONENT POWER OF 10'
+                : 'STANDARD POWER OF 10';
+            document.getElementById('eq-dec').innerText = battle.decStr;
+            document.getElementById('eq-pow').innerHTML = battle.powHTML;
+
+            const resEl = document.getElementById('eq-result');
+            resEl.innerText = '?';
+            resEl.classList.remove('solved');
+
+            document.getElementById('player-power').innerText = battle.decStr;
+            document.getElementById('enemy-power').innerHTML = `× ${battle.powHTML}`;
+            document.getElementById('player-input').value = '';
+
+            if (currentBelt === 'white') {
+                renderShiftPreview();
+                setFeedback('Tap SHIFT ▶ to hop the decimal point right, then hit STRIKE!', '');
+            } else {
+                setFeedback('Type the exact answer on the keypad and hit STRIKE!', '');
+            }
+
+            updateHUD();
+        }
+
+        // --- WHITE BELT: VISUAL SHIFT CONTROLS ---
+        function adjustShift(delta) {
+            if (isAnimating || currentBelt !== 'white') return;
+            const next = currentShift + delta;
+            if (next < 0 || next > 5) return;
+            currentShift = next;
+            renderShiftPreview();
+        }
+
+        function renderShiftPreview() {
+            const battle = activeBattles[currentRound];
+            const { text, addedZeros } = shiftDisplayExact(battle.decStr, currentShift);
+
+            document.getElementById('shift-jumps-pill').innerText = `JUMPS RIGHT: ${currentShift}`;
+
+            let html = '';
+            const baseLen = text.length - addedZeros;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (ch === '.') {
+                    html += '<span class="shift-dot-glow">.</span>';
+                } else if (i >= baseLen) {
+                    html += `<span class="shift-added-zero">${ch}</span>`;
+                } else {
+                    html += ch;
+                }
+            }
+            document.getElementById('shift-live-display').innerHTML = html;
+        }
+
+        function checkShiftAnswer() {
+            if (isAnimating || currentBelt !== 'white' || currentRound >= activeBattles.length) return;
+            const battle = activeBattles[currentRound];
+            resolveStrike(currentShift === battle.exp);
+        }
+
+        // --- BLUE & BLACK BELTS: TEST KEYPAD CONTROLS ---
+        function pressKey(val) {
+            if (isAnimating || currentBelt === 'white') return;
+            const input = document.getElementById('player-input');
+            if (val === 'C') {
+                input.value = '';
+            } else if (val === 'B') {
+                input.value = input.value.slice(0, -1);
+            } else if (val === '.') {
+                if (!input.value.includes('.') && input.value.length < 10) {
+                    input.value += '.';
+                }
+            } else if (input.value.length < 10) {
+                input.value += val;
+            }
+        }
+
+        function checkKeypadAnswer() {
+            if (isAnimating || currentBelt === 'white' || currentRound >= activeBattles.length) return;
+            const raw = document.getElementById('player-input').value;
+            if (raw.trim() === '') return;
+
+            const battle = activeBattles[currentRound];
+            const userCanonical = canonicalizeInput(raw);
+            const isCorrect = (userCanonical !== null && userCanonical === battle.answer);
+            resolveStrike(isCorrect);
+        }
+
+        // --- SMART 2-STAGE HINT ---
+        function showHint() {
+            if (isAnimating || currentRound >= activeBattles.length) return;
+            const battle = activeBattles[currentRound];
+            hintStage++;
+
+            const e = battle.exp;
+            const jumpWord = e === 1 ? '1 place' : `${e} places`;
+
+            if (hintStage === 1) {
+                if (battle.isExpForm) {
+                    setFeedback(`💡 Hint: The exponent is ${e} (10^${e} = ${battle.stdStr}), so move the decimal point ${jumpWord} to the RIGHT!`, 'fb-hint');
+                } else {
+                    const zWord = e === 1 ? '1 zero' : `${e} zeros`;
+                    setFeedback(`💡 Hint: ${battle.stdStr} has ${zWord}, so move the decimal point ${jumpWord} to the RIGHT!`, 'fb-hint');
+                }
+            } else {
+                const { addedZeros } = shiftDisplayExact(battle.decStr, e);
+                if (addedZeros > 0) {
+                    const azWord = addedZeros === 1 ? '1 extra zero' : `${addedZeros} extra zeros`;
+                    setFeedback(`💡 Master Hint: Hop ${jumpWord} right from ${battle.decStr} — you will need ${azWord} at the end!`, 'fb-hint');
+                } else {
+                    setFeedback(`💡 Master Hint: Hop the decimal point ${jumpWord} right from ${battle.decStr} (no extra zeros needed!).`, 'fb-hint');
+                }
+            }
+        }
+
+        function spawnCombatText(text, isPlayerHit, customColor) {
+            const el = document.createElement('div');
+            el.className = 'combat-text';
+            el.innerText = text;
+
+            if (isPlayerHit) {
+                el.style.left = '14%';
+                el.style.top = '125px';
+                el.style.color = customColor || '#ff3b5c';
+            } else {
+                el.style.right = '14%';
+                el.style.top = '125px';
+                el.style.color = customColor || '#4affb0';
+            }
+
+            arenaBox.appendChild(el);
+            setTimeout(() => el.remove(), 1300);
+        }
+
+        function resolveStrike(isCorrect) {
+            isAnimating = true;
+            const mySession = sessionId;
+            const battle = activeBattles[currentRound];
+
+            if (isCorrect) {
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+
+                const gained = 100 * combo;
+                score += gained;
+
+                const resEl = document.getElementById('eq-result');
+                resEl.innerText = formatAnswerDisplay(battle.answer);
+                resEl.classList.add('solved');
+
+                setFeedback(`⚡ DIRECT HIT! ${battle.decStr} × ${battle.stdStr} = ${formatAnswerDisplay(battle.answer)} (+${formatNumber(gained)} pts)`, 'fb-correct');
+
+                playAudio('audio-hit');
+                playerChar.style.animation = 'attackRight 0.5s ease';
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    enemyChar.style.animation = 'damageShake 0.5s ease';
+                    const callout = combo >= 3 ? `${combo}x POWER COMBO!` : 'CRITICAL HIT!';
+                    spawnCombatText(callout, false, combo >= 3 ? '#ffd700' : '#4affb0');
+
+                    enemyHealth -= (100 / ROUNDS_PER_TRIAL);
+                    if (enemyHealth < 1) enemyHealth = 0;
+                    updateHUD();
+                }, 230);
+            } else {
+                combo = 0;
+                document.getElementById('player-input').value = '';
+                setFeedback('❌ Sensei Zero blocked your strike! Combo reset — try again or tap HINT!', 'fb-wrong');
+
+                playAudio('audio-miss');
+                enemyChar.style.animation = 'attackLeft 0.5s ease';
+
+                setTimeout(() => {
+                    if (mySession !== sessionId) return;
+                    playerChar.style.animation = 'damageShake 0.5s ease';
+                    spawnCombatText('BLOCKED!', true, '#ff3b5c');
+
+                    playerHealth -= 20;
+                    if (playerHealth < 0) playerHealth = 0;
+                    updateHUD();
+                }, 230);
+            }
+
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                playerChar.style.animation = '';
+                enemyChar.style.animation = '';
+
+                if (playerHealth <= 0) {
+                    endGame(false);
+                } else if (isCorrect) {
+                    currentRound++;
+                    if (currentRound < activeBattles.length) {
+                        loadRound();
+                    } else {
+                        endGame(true);
+                    }
+                } else {
+                    isAnimating = false;
+                }
+            }, 980);
+        }
+
+        function endGame(playerWon) {
+            stopAudio('audio-theme');
+            document.getElementById('game-screen').style.display = 'none';
+
+            if (playerWon) {
+                playAudio('audio-win');
+
+                const beltKey = BELT_KEYS[currentBelt];
+                const prevBeltBest = parseInt(localStorage.getItem(beltKey), 10) || 0;
+                let isNewRecord = false;
+                let beltBest = prevBeltBest;
+
+                if (score > prevBeltBest) {
+                    localStorage.setItem(beltKey, score);
+                    beltBest = score;
+                    isNewRecord = true;
+                }
+
+                const prevOverall = parseInt(localStorage.getItem(OVERALL_HIGH_KEY), 10) || 0;
+                if (score > prevOverall) {
+                    localStorage.setItem(OVERALL_HIGH_KEY, score);
+                }
+
+                let stars = 1;
+                if (playerHealth >= 100) stars = 3;
+                else if (playerHealth >= 60) stars = 2;
+
+                document.getElementById('win-belt-label').innerText = `${BELT_LABELS[currentBelt]} MASTERED!`;
+                document.getElementById('stars-earned').innerText = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+                document.getElementById('win-score').innerText = formatNumber(score);
+                document.getElementById('win-best').innerText = formatNumber(beltBest);
+                document.getElementById('win-combo').innerText = `${maxCombo}x`;
+                document.getElementById('record-badge').style.display = isNewRecord ? 'inline-block' : 'none';
+
+                const nextBtn = document.getElementById('btn-next-belt');
+                if (currentBelt === 'white') nextBtn.innerText = 'NEXT: BLUE BELT ▶';
+                else if (currentBelt === 'blue') nextBtn.innerText = 'NEXT: BLACK BELT ▶';
+                else nextBtn.innerText = 'NEW BLACK BELT TRIAL ▶';
+
+                document.getElementById('win-screen').style.display = 'flex';
+                triggerDojoCelebration();
+            } else {
+                document.getElementById('game-wrapper').classList.add('defeated-filter');
+                document.getElementById('lose-screen').style.display = 'flex';
+            }
+        }
+
+        function triggerDojoCelebration() {
+            clearParticles();
+            const symbols = ['🌸', '⚡', '✨', '🥋', '🌸'];
+            for (let i = 0; i < 60; i++) {
+                const p = document.createElement('div');
+                p.className = 'dojo-particle';
+                p.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+                p.style.left = (Math.random() * 96) + 'vw';
+
+                const duration = Math.random() * 2.8 + 2.4;
+                const delay = Math.random() * 2.2;
+                p.style.animationDuration = duration + 's';
+                p.style.animationDelay = delay + 's';
+
+                document.body.appendChild(p);
+                const tid = setTimeout(() => p.remove(), (duration + delay) * 1000);
+                particleTimeouts.push(tid);
+            }
+        }
+    </script>
+</body>
+</html>
