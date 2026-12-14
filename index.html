@@ -15,15 +15,36 @@
         }
 
         body {
+            position: relative;
             min-height: 100vh;
-            background: radial-gradient(circle at top, #1f1047 0%, #0b071a 60%, #05030d 100%);
+            background-color: #05030d;
             font-family: 'Chakra Petch', sans-serif;
             color: #ffffff;
             padding: 22px 20px 50px;
             overflow-x: hidden;
         }
 
+        /* Fixed Hub Blueprint Background (works smoothly on both PC & mobile) */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background-color: #05030d;
+            background-image:
+                linear-gradient(180deg, rgba(6, 9, 24, 0.50) 0%, rgba(7, 10, 26, 0.68) 45%, rgba(5, 4, 14, 0.88) 100%),
+                url('hub_bg.jpg'),
+                url('hub_bg.png'),
+                radial-gradient(circle at top, #1f1047 0%, #0b071a 60%, #05030d 100%);
+            background-size: cover;
+            background-position: center top;
+            background-repeat: no-repeat;
+            pointer-events: none;
+        }
+
         .container {
+            position: relative;
+            z-index: 1;
             max-width: 1120px;
             margin: 0 auto;
         }
@@ -42,7 +63,7 @@
             display: block;
             margin: 0 auto 12px;
             background: transparent;
-            filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.55));
+            filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.85));
         }
 
         .brand-lockup {
@@ -59,7 +80,7 @@
             width: auto;
             object-fit: contain;
             background: transparent;
-            filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.45));
+            filter: drop-shadow(0 0 16px rgba(0, 240, 255, 0.55)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.8));
         }
 
         .ms-text-img {
@@ -68,7 +89,7 @@
             max-width: min(85vw, 520px);
             object-fit: contain;
             background: transparent;
-            filter: drop-shadow(0 4px 14px rgba(255, 42, 133, 0.35));
+            filter: drop-shadow(0 4px 14px rgba(255, 42, 133, 0.45)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
         }
 
         /* Fallback text title (only appears if MathStation_text.png is missing) */
@@ -86,12 +107,19 @@
         }
 
         .subtitle {
-            font-size: 20px;
+            display: inline-block;
+            font-size: 19px;
             font-weight: 600;
-            color: #e2daf7;
+            color: #edf4ff;
             letter-spacing: 0.5px;
             max-width: 680px;
             margin: 0 auto;
+            padding: 6px 18px;
+            border-radius: 999px;
+            background: rgba(7, 11, 28, 0.68);
+            border: 1px solid rgba(0, 240, 255, 0.25);
+            backdrop-filter: blur(4px);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
         }
 
         /* Games Grid */
@@ -104,15 +132,16 @@
         .game-card {
             position: relative;
             overflow: visible;
-            background: rgba(20, 12, 44, 0.85);
-            border: 2px solid rgba(255, 255, 255, 0.14);
+            background: rgba(14, 12, 34, 0.86);
+            backdrop-filter: blur(5px);
+            border: 2px solid rgba(255, 255, 255, 0.16);
             border-radius: 16px;
             display: flex;
             flex-direction: column;
             text-decoration: none;
             color: inherit;
             transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
         }
 
         /* Pulsing Red Highlight Around Test Games */
@@ -135,12 +164,12 @@
         .game-card:hover {
             transform: translateY(-6px);
             border-color: var(--accent, #00f0ff);
-            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6), 0 0 22px var(--accent-glow, rgba(0, 240, 255, 0.35));
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), 0 0 22px var(--accent-glow, rgba(0, 240, 255, 0.35));
         }
 
         .game-card.in-test:hover {
             border-color: #ff4760;
-            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), 0 0 32px rgba(255, 36, 66, 1), 0 0 55px rgba(255, 0, 40, 0.65);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7), 0 0 32px rgba(255, 36, 66, 1), 0 0 55px rgba(255, 0, 40, 0.65);
         }
 
         /* Card Banner */
@@ -170,7 +199,7 @@
             position: absolute;
             inset: 0;
             z-index: 3;
-            background: linear-gradient(180deg, rgba(10, 6, 24, 0.12) 0%, rgba(20, 12, 44, 0.85) 100%);
+            background: linear-gradient(180deg, rgba(10, 6, 24, 0.12) 0%, rgba(14, 12, 34, 0.85) 100%);
         }
 
         .banner-icon {
@@ -268,7 +297,7 @@
         .game-desc {
             font-size: 15px;
             line-height: 1.5;
-            color: #cfc6eb;
+            color: #d6cff0;
             margin-bottom: 18px;
             flex-grow: 1;
         }
@@ -293,8 +322,9 @@
 
         /* Coming Soon Placeholder Card */
         .coming-soon-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 2.5px dashed rgba(0, 240, 255, 0.35);
+            background: rgba(12, 11, 30, 0.72);
+            backdrop-filter: blur(4px);
+            border: 2.5px dashed rgba(0, 240, 255, 0.4);
             border-radius: 16px;
             min-height: 320px;
             padding: 28px 22px;
@@ -303,7 +333,7 @@
             justify-content: center;
             align-items: center;
             text-align: center;
-            color: #9e94c2;
+            color: #b4abd4;
         }
 
         .soon-icon {
@@ -335,8 +365,9 @@
             text-align: center;
             margin-top: 44px;
             font-size: 14px;
-            color: #8c82b0;
+            color: #a69ec9;
             letter-spacing: 1px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
         }
 
         footer strong {
@@ -598,8 +629,11 @@
             grid.appendChild(soonCard);
         }
 
-        // Re-render on load and when returning via Back / ← MATHSTATION so new records show right away
-        window.addEventListener("pageshow", renderGames);
+        // Render immediately and refresh if returning via Back / ← MATHSTATION
+        renderGames();
+        window.addEventListener("pageshow", (e) => {
+            if (e.persisted) renderGames();
+        });
     </script>
 </body>
 </html>
