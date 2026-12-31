@@ -17,34 +17,9 @@
             user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
-        /* Recruit (Easy — 12 cards / 6 pairs): 2 rows of 6 cards (142x213) */
-        #card-grid.grid-recruit {
-            max-width: 960px;
-            gap: 14px;
-        }
-        #card-grid.grid-recruit .card-slot {
-            width: 142px;
-            height: 213px;
-        }
 
-        /* Avenger (Medium — 16 cards / 8 pairs): 2 rows of 8 cards (112x168) */
-        #card-grid.grid-avenger {
-            max-width: 980px;
-            gap: 10px;
-        }
-        #card-grid.grid-avenger .card-slot {
-            width: 112px;
-            height: 168px;
-        }
-
-        /* Master (Hard — 20 cards / 10 pairs): 3 centered rows 7, 7, 6 (114x171) */
-        #card-grid.grid-master {
-            max-width: 920px;
-            gap: 10px 12px;
-        }
-        #card-grid.grid-master .card-slot {
-            width: 114px;
-            height: 171px;
+        html {
+            overflow: auto;
         }
 
         body {
@@ -930,133 +905,12 @@
             line-height: 1.4;
             color: #eef2ff;
         }
-        /* Villain Defeat Card (Horizontal Two-Column Layout) */
-        .lose-card {
-            max-width: 790px;
-            border-color: #e62429;
-            background: #14060d;
-            box-shadow: 0 0 44px rgba(230, 36, 41, 0.65), 0 14px 40px rgba(0, 0, 0, 0.9);
-            padding: 22px 26px;
-        }
 
-        .villain-showcase {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 24px;
-        }
-
-        /* Large Uniform Villain Portrait Box (280x320px by default) */
-        #villain-frame {
-            width: var(--villain-box-w);
-            height: var(--villain-box-h);
-            flex-shrink: 0;
-            border-radius: 14px;
-            background: #000000;
-            border: 4px solid #ffd700;
-            box-shadow: 0 0 28px rgba(230, 36, 41, 0.72), 0 0 14px rgba(255, 215, 0, 0.45), inset 0 0 24px rgba(0, 0, 0, 0.95);
-            overflow: hidden;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #villain-img {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: var(--v-fit, contain);
-            object-position: var(--v-pos-x, 50%) var(--v-pos-y, 50%);
-            transform: scale(var(--v-scale, 1));
-            transform-origin: center center;
-        }
-
-        #villain-fallback-icon {
-            display: none;
-            font-size: 96px;
-            filter: drop-shadow(0 0 18px rgba(230, 36, 41, 0.85));
-        }
-
-        .villain-speech-col {
-            flex: 1;
-            text-align: left;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .lose-title {
-            font-family: 'Bangers', cursive;
-            font-size: 3.2rem;
-            line-height: 1;
-            margin: 0;
-            color: #e62429;
-            letter-spacing: 0.08em;
-            -webkit-text-stroke: 1.5px #090b16;
-            text-shadow: 4px 4px 0px #090b16, 0 0 22px rgba(230, 36, 41, 0.85);
-        }
-
-        #villain-name {
-            font-family: 'Bangers', cursive;
-            font-size: 2.3rem;
-            line-height: 1;
-            color: #ffd700;
-            letter-spacing: 0.08em;
-            text-shadow: 3px 3px 0px #090b16;
-        }
-
-        .comic-bubble {
-            position: relative;
-            background: #ffffff;
-            color: #090b16;
-            border: 3.5px solid #090b16;
-            border-radius: 16px;
-            padding: 12px 16px;
-            box-shadow: 5px 5px 0px #090b16;
-            font-family: 'Bangers', cursive;
-            font-size: 1.45rem;
-            letter-spacing: 0.05em;
-            line-height: 1.25;
-        }
-
-        .comic-bubble::before {
-            content: '';
-            position: absolute;
-            left: -16px;
-            top: 24px;
-            border-width: 10px 16px 10px 0;
-            border-style: solid;
-            border-color: transparent #090b16 transparent transparent;
-        }
-
-        .comic-bubble::after {
-            content: '';
-            position: absolute;
-            left: -10px;
-            top: 27px;
-            border-width: 7px 12px 7px 0;
-            border-style: solid;
-            border-color: transparent #ffffff transparent transparent;
-        }
-
-        #lose-stats {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            font-weight: 900;
-            color: #93c5fd;
-            letter-spacing: 0.8px;
-        }
-
-        #lose-sub-tip {
-            font-size: 13px;
-            color: #f4dce4;
-            font-weight: 600;
-        }
-
-        .lose-card .end-actions {
-            justify-content: flex-start;
-            margin-top: 4px;
+        .brief-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.25);
+            border-radius: 10px;
+            padding: 8px 10px;
         }
 
         .brief-item strong {
@@ -1351,55 +1205,31 @@
 
         .stat-sub-val {
             font-family: 'Orbitron', sans-serif;
-            font-size: 10px;
-            color: #ffd700;
-            margin-top: 2px;
-        }
-
-        .win-extra-meta {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            color: #e2e8f0;
-            margin-bottom: 14px;
-            letter-spacing: 1px;
-        }
-
-        /* Villain Defeat Card */
+        /* Villain Defeat Card (Horizontal Two-Column Layout) */
         .lose-card {
+            max-width: 790px;
             border-color: #e62429;
             background: #14060d;
             box-shadow: 0 0 44px rgba(230, 36, 41, 0.65), 0 14px 40px rgba(0, 0, 0, 0.9);
-            padding: 18px 28px;
-        }
-
-        .lose-title {
-            font-family: 'Bangers', cursive;
-            font-size: 3.4rem;
-            line-height: 1;
-            margin: 0 0 8px;
-            color: #e62429;
-            letter-spacing: 0.08em;
-            -webkit-text-stroke: 1.5px #090b16;
-            text-shadow: 4px 4px 0px #090b16, 0 0 22px rgba(230, 36, 41, 0.85);
+            padding: 22px 26px;
         }
 
         .villain-showcase {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 22px;
-            margin: 8px 0 16px;
+            gap: 24px;
         }
 
-        /* Uniform 210x210px Villain Portrait Frame */
+        /* Large Uniform Villain Portrait Box (280x320px by default) */
         #villain-frame {
-            width: 210px;
-            height: 210px;
+            width: var(--villain-box-w);
+            height: var(--villain-box-h);
             flex-shrink: 0;
-            border-radius: 16px;
-            background: #06060c;
-            border: 3.5px solid #e62429;
-            box-shadow: 0 0 26px rgba(230, 36, 41, 0.7), inset 0 0 20px rgba(0, 0, 0, 0.9);
+            border-radius: 14px;
+            background: #000000;
+            border: 4px solid #ffd700;
+            box-shadow: 0 0 28px rgba(230, 36, 41, 0.72), 0 0 14px rgba(255, 215, 0, 0.45), inset 0 0 24px rgba(0, 0, 0, 0.95);
             overflow: hidden;
             position: relative;
             display: flex;
@@ -1419,8 +1249,8 @@
 
         #villain-fallback-icon {
             display: none;
-            font-size: 84px;
-            filter: drop-shadow(0 0 16px rgba(230, 36, 41, 0.85));
+            font-size: 96px;
+            filter: drop-shadow(0 0 18px rgba(230, 36, 41, 0.85));
         }
 
         .villain-speech-col {
@@ -1431,9 +1261,20 @@
             gap: 10px;
         }
 
+        .lose-title {
+            font-family: 'Bangers', cursive;
+            font-size: 3.2rem;
+            line-height: 1;
+            margin: 0;
+            color: #e62429;
+            letter-spacing: 0.08em;
+            -webkit-text-stroke: 1.5px #090b16;
+            text-shadow: 4px 4px 0px #090b16, 0 0 22px rgba(230, 36, 41, 0.85);
+        }
+
         #villain-name {
             font-family: 'Bangers', cursive;
-            font-size: 2.4rem;
+            font-size: 2.3rem;
             line-height: 1;
             color: #ffd700;
             letter-spacing: 0.08em;
@@ -1449,7 +1290,7 @@
             padding: 12px 16px;
             box-shadow: 5px 5px 0px #090b16;
             font-family: 'Bangers', cursive;
-            font-size: 1.5rem;
+            font-size: 1.45rem;
             letter-spacing: 0.05em;
             line-height: 1.25;
         }
@@ -1474,10 +1315,23 @@
             border-color: transparent #ffffff transparent transparent;
         }
 
+        #lose-stats {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            color: #93c5fd;
+            letter-spacing: 0.8px;
+        }
+
         #lose-sub-tip {
-            font-size: 13.5px;
+            font-size: 13px;
             color: #f4dce4;
             font-weight: 600;
+        }
+
+        .lose-card .end-actions {
+            justify-content: flex-start;
+            margin-top: 4px;
         }
 
         .end-actions {
@@ -1901,6 +1755,61 @@
             if (!ctx) return;
             const now = ctx.currentTime;
 
+            const tone = (startFreq, endFreq, dur, wave = 'triangle', vol = 0.14, delay = 0) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = wave;
+                osc.frequency.setValueAtTime(startFreq, now + delay);
+                if (endFreq !== startFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + delay + dur);
+                }
+                gain.gain.setValueAtTime(vol, now + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + delay);
+                osc.stop(now + delay + dur + 0.02);
+            };
+
+            if (type === 'flip') {
+                tone(320, 620, 0.08, 'triangle', 0.11);
+            } else if (type === 'match') {
+                tone(440, 880, 0.14, 'square', 0.09, 0);
+                tone(660, 1046, 0.22, 'triangle', 0.13, 0.09);
+            } else if (type === 'miss') {
+                tone(220, 130, 0.2, 'sawtooth', 0.09);
+            } else if (type === 'assist') {
+                tone(392, 392, 0.16, 'sawtooth', 0.09, 0);
+                tone(523, 523, 0.18, 'sawtooth', 0.1, 0.18);
+                tone(659, 784, 0.35, 'triangle', 0.14, 0.38);
+                tone(1046, 1046, 0.45, 'triangle', 0.15, 0.72);
+            } else if (type === 'victory') {
+                tone(523, 523, 0.12, 'triangle', 0.13, 0);
+                tone(659, 659, 0.12, 'triangle', 0.13, 0.12);
+                tone(784, 784, 0.12, 'triangle', 0.13, 0.24);
+                tone(1046, 1046, 0.4, 'triangle', 0.16, 0.36);
+            } else if (type === 'defeat') {
+                tone(260, 190, 0.22, 'sawtooth', 0.1, 0);
+                tone(185, 110, 0.42, 'sawtooth', 0.12, 0.22);
+            }
+        }
+
+        function playAudio(id, synthFallback) {
+            if (isMuted) return;
+            const el = document.getElementById(id);
+            if (el) {
+                try {
+                    el.currentTime = 0;
+                    const p = el.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => { if (synthFallback) playSynth(synthFallback); });
+                    }
+                    return;
+                } catch (e) {}
+            }
+            if (synthFallback) playSynth(synthFallback);
+        }
+
         function playVillainVoice(audioCandidates) {
             stopVillainAudio();
             if (isMuted) return;
@@ -1938,49 +1847,6 @@
                     audioEl.pause();
                     audioEl.currentTime = 0;
                 } catch (e) {}
-            }
-        }
-
-        function playAudio(id, synthFallback) {
-            if (isMuted) return;
-            const el = document.getElementById(id);
-            if (el) {
-                try {
-                    el.currentTime = 0;
-                    const p = el.play();
-                    if (p && typeof p.catch === 'function') {
-                        p.catch(() => { if (synthFallback) playSynth(synthFallback); });
-                    }
-                    return;
-                } catch (e) {}
-            }
-            if (synthFallback) playSynth(synthFallback);
-        }
-
-        function playVillainVoice(src) {
-            stopVillainAudio();
-            if (isMuted) return;
-            try {
-                const clip = new Audio(src);
-                clip.volume = 0.8;
-                clip.muted = isMuted;
-                activeVillainAudio = clip;
-                const p = clip.play();
-                if (p && typeof p.catch === 'function') {
-                    p.catch(() => playSynth('defeat'));
-                }
-            } catch (e) {
-                playSynth('defeat');
-            }
-        }
-
-        function stopVillainAudio() {
-            if (activeVillainAudio) {
-                try {
-                    activeVillainAudio.pause();
-                    activeVillainAudio.currentTime = 0;
-                } catch (e) {}
-                activeVillainAudio = null;
             }
         }
 
