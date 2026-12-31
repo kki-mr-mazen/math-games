@@ -8,8 +8,8 @@
         @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
 
         :root {
-            --villain-box-w: 280px;
-            --villain-box-h: 320px;
+            /* Uniform square portrait size for all 5 villains (1:1 aspect ratio) */
+            --villain-box-size: 210px;
         }
 
         * {
@@ -1220,49 +1220,41 @@
             margin-bottom: 14px;
         }
 
-        /* Villain Defeat Card (Horizontal Two-Column Layout) */
+        /* Compact Centered Villain Defeat Card (Uniform Square Portrait Box) */
         .lose-card {
-            max-width: 840px;
-            max-height: 620px;
+            max-width: 580px;
             border-color: #e62429;
             background: #14060d;
             box-shadow: 0 0 44px rgba(230, 36, 41, 0.65), 0 14px 40px rgba(0, 0, 0, 0.9);
-            padding: 22px 28px;
-        }
-
-        .villain-showcase {
+            padding: 18px 28px 20px;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 26px;
+            gap: 8px;
         }
 
-        /* Per-Villain Sized Portrait/Landscape Box (Controlled by --v-box-w / --v-box-h) */
+        /* Uniform 210x210 Square Portrait Frame */
         #villain-frame {
-            width: var(--v-box-w, var(--villain-box-w));
-            height: var(--v-box-h, var(--villain-box-h));
-            max-width: 360px;
-            max-height: 360px;
+            width: var(--villain-box-size);
+            height: var(--villain-box-size);
+            margin: 2px auto 2px;
             flex-shrink: 0;
             border-radius: 14px;
             background: #000000;
             border: 4px solid #ffd700;
-            box-shadow: 0 0 28px rgba(230, 36, 41, 0.72), 0 0 14px rgba(255, 215, 0, 0.45), inset 0 0 24px rgba(0, 0, 0, 0.95);
+            box-shadow: 0 0 26px rgba(230, 36, 41, 0.72), 0 0 12px rgba(255, 215, 0, 0.45);
             overflow: hidden;
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 6px;
         }
 
         #villain-img {
             display: block;
             width: 100%;
             height: 100%;
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: var(--v-fit, contain);
+            object-fit: var(--v-fit, cover);
             object-position: var(--v-pos-x, 50%) var(--v-pos-y, 50%);
             transform: scale(var(--v-scale, 1));
             transform-origin: center center;
@@ -1270,21 +1262,13 @@
 
         #villain-fallback-icon {
             display: none;
-            font-size: 96px;
+            font-size: 86px;
             filter: drop-shadow(0 0 18px rgba(230, 36, 41, 0.85));
-        }
-
-        .villain-speech-col {
-            flex: 1;
-            text-align: left;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
         }
 
         .lose-title {
             font-family: 'Bangers', cursive;
-            font-size: 3.2rem;
+            font-size: 2.9rem;
             line-height: 1;
             margin: 0;
             color: #e62429;
@@ -1295,7 +1279,7 @@
 
         #villain-name {
             font-family: 'Bangers', cursive;
-            font-size: 2.3rem;
+            font-size: 2rem;
             line-height: 1;
             color: #ffd700;
             letter-spacing: 0.08em;
@@ -1304,36 +1288,42 @@
 
         .comic-bubble {
             position: relative;
+            width: 100%;
+            max-width: 490px;
+            margin-top: 6px;
             background: #ffffff;
             color: #090b16;
             border: 3.5px solid #090b16;
             border-radius: 16px;
-            padding: 12px 16px;
+            padding: 10px 16px;
             box-shadow: 5px 5px 0px #090b16;
             font-family: 'Bangers', cursive;
-            font-size: 1.45rem;
+            font-size: 1.35rem;
             letter-spacing: 0.05em;
             line-height: 1.25;
+            text-align: center;
         }
 
         .comic-bubble::before {
             content: '';
             position: absolute;
-            left: -16px;
-            top: 24px;
-            border-width: 10px 16px 10px 0;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 11px 15px 11px;
             border-style: solid;
-            border-color: transparent #090b16 transparent transparent;
+            border-color: transparent transparent #090b16 transparent;
         }
 
         .comic-bubble::after {
             content: '';
             position: absolute;
-            left: -10px;
-            top: 27px;
-            border-width: 7px 12px 7px 0;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 8px 11px 8px;
             border-style: solid;
-            border-color: transparent #ffffff transparent transparent;
+            border-color: transparent transparent #ffffff transparent;
         }
 
         #lose-stats {
@@ -1342,17 +1332,14 @@
             font-weight: 900;
             color: #93c5fd;
             letter-spacing: 0.8px;
+            margin-top: 2px;
         }
 
         #lose-sub-tip {
-            font-size: 13px;
+            font-size: 12.5px;
             color: #f4dce4;
             font-weight: 600;
-        }
-
-        .lose-card .end-actions {
-            justify-content: flex-start;
-            margin-top: 4px;
+            margin-bottom: 4px;
         }
 
         .end-actions {
@@ -1560,23 +1547,21 @@
              ============================================================ -->
         <div id="lose-screen" class="overlay">
             <div class="result-card lose-card">
-                <div class="villain-showcase">
-                    <div id="villain-frame">
-                        <img id="villain-img" src="" alt="Marvel Villain">
-                        <span id="villain-fallback-icon">😈</span>
-                    </div>
+                <h2 class="lose-title">VILLAIN TAKEOVER!</h2>
 
-                    <div class="villain-speech-col">
-                        <h2 class="lose-title">VILLAIN TAKEOVER!</h2>
-                        <div id="villain-name">THANOS</div>
-                        <div class="comic-bubble" id="villain-quote">"Dread it. Run from it. Multiplication arrives all the same!"</div>
-                        <div id="lose-stats">PAIRS CLEARED: 0/8 • SCORE: 0</div>
-                        <div id="lose-sub-tip">Too many misses in a row drained your shields! Recharge and strike back!</div>
-                        <div class="end-actions">
-                            <button class="menu-btn btn-next-mission" onclick="startGame(currentMission)">TRY AGAIN ↺</button>
-                            <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
-                        </div>
-                    </div>
+                <div id="villain-frame">
+                    <img id="villain-img" src="" alt="Marvel Villain">
+                    <span id="villain-fallback-icon">😈</span>
+                </div>
+
+                <div id="villain-name">THANOS</div>
+                <div class="comic-bubble" id="villain-quote">"Dread it. Run from it. Multiplication arrives all the same!"</div>
+                <div id="lose-stats">PAIRS CLEARED: 0/8 • SCORE: 0</div>
+                <div id="lose-sub-tip">Too many misses in a row drained your shields! Recharge and strike back!</div>
+
+                <div class="end-actions">
+                    <button class="menu-btn btn-next-mission" onclick="startGame(currentMission)">TRY AGAIN ↺</button>
+                    <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
                 </div>
             </div>
         </div>
@@ -1585,9 +1570,9 @@
     <script>
         /* ============================================================
            1. CONFIGURABLE 5-VILLAIN ROSTER
-           Each villain has its own boxWidth / boxHeight to match tall vs. wide art
-           while keeping a balanced visual size comfortably inside the 1020x700 cabinet.
-           Adjust boxWidth, boxHeight, fit ('contain'|'cover'), scale, posX, or posY anytime.
+           All 5 villains share the uniform 210x210 square box (--villain-box-size).
+           Crop your villain images to 1:1 square (e.g., 500x500) for the cleanest fit,
+           and tweak fit ('cover'|'contain'), scale, posX, or posY anytime.
            ============================================================ */
         const VILLAINS = [
             {
@@ -1596,9 +1581,7 @@
                 imgCandidates: ['Loki.jpg', 'loki.jpg', 'Loki.png', 'loki.png', 'Loki.jpeg', 'loki.jpeg', 'Loki.webp'],
                 audioCandidates: ['loki_lose.mp3', 'Loki_lose.mp3', 'Loki.mp3', 'loki.mp3'],
                 quote: '"Kneel before the God of Mischief! Your times tables are no match for me!"',
-                boxWidth: '230px',
-                boxHeight: '320px',
-                fit: 'contain',
+                fit: 'cover',
                 scale: 1.0,
                 posX: '50%',
                 posY: '50%'
@@ -1609,9 +1592,7 @@
                 imgCandidates: ['Thanos.jpg', 'thanos.jpg', 'Thanos.png', 'thanos.png', 'Thanos.jpeg', 'thanos.jpeg', 'Thanos.webp'],
                 audioCandidates: ['thanos_lose.mp3', 'Thanos_lose.mp3', 'Thanos.mp3', 'thanos.mp3'],
                 quote: '"Dread it. Run from it. Multiplication arrives all the same!"',
-                boxWidth: '330px',
-                boxHeight: '230px',
-                fit: 'contain',
+                fit: 'cover',
                 scale: 1.0,
                 posX: '50%',
                 posY: '50%'
@@ -1622,9 +1603,7 @@
                 imgCandidates: ['Ultron.png', 'ultron.png', 'Ultron.jpg', 'ultron.jpg', 'Ultron.jpeg', 'ultron.jpeg', 'Ultron.webp'],
                 audioCandidates: ['ultron_lose.mp3', 'Ultron_lose.mp3', 'Ultron.mp3', 'ultron.mp3'],
                 quote: '"There are no strings on me... and no matches on your board!"',
-                boxWidth: '225px',
-                boxHeight: '320px',
-                fit: 'contain',
+                fit: 'cover',
                 scale: 1.0,
                 posX: '50%',
                 posY: '50%'
@@ -1635,9 +1614,7 @@
                 imgCandidates: ['Venom.jpg', 'venom.jpg', 'Venom.png', 'venom.png', 'Venom.jpeg', 'venom.jpeg', 'Venom.webp'],
                 audioCandidates: ['venom_lose.mp3', 'Venom_lose.mp3', 'Venom.mp3', 'venom.mp3'],
                 quote: '"WE are Venom! And WE just devoured your winning streak!"',
-                boxWidth: '245px',
-                boxHeight: '310px',
-                fit: 'contain',
+                fit: 'cover',
                 scale: 1.0,
                 posX: '50%',
                 posY: '50%'
@@ -1653,9 +1630,7 @@
                 ],
                 audioCandidates: ['doom_lose.mp3', 'Doom_lose.mp3', 'DoctorDoom_lose.mp3', 'dr_doom_lose.mp3', 'doom.mp3', 'Doom.mp3'],
                 quote: '"Fools! None can rival the mathematical genius of DOOM!"',
-                boxWidth: '250px',
-                boxHeight: '310px',
-                fit: 'contain',
+                fit: 'cover',
                 scale: 1.0,
                 posX: '50%',
                 posY: '50%'
@@ -2713,19 +2688,19 @@
             if (VILLAINS.length > 1 && vIdx === lastVillainIndex) {
                 vIdx = (vIdx + 1) % VILLAINS.length;
             }
-            const frameEl = document.getElementById('villain-frame');
+            lastVillainIndex = vIdx;
+            const villain = VILLAINS[vIdx];
+
             const imgEl = document.getElementById('villain-img');
             const fallbackEl = document.getElementById('villain-fallback-icon');
-            frameEl.style.setProperty('--v-box-w', villain.boxWidth || '250px');
-            frameEl.style.setProperty('--v-box-h', villain.boxHeight || '310px');
             fallbackEl.style.display = 'none';
             fallbackEl.innerText = villain.emoji || '😈';
             imgEl.style.display = 'block';
             imgEl.alt = villain.name;
-            imgEl.style.setProperty('--v-fit', villain.fit);
-            imgEl.style.setProperty('--v-scale', villain.scale);
-            imgEl.style.setProperty('--v-pos-x', villain.posX);
-            imgEl.style.setProperty('--v-pos-y', villain.posY);
+            imgEl.style.setProperty('--v-fit', villain.fit || 'cover');
+            imgEl.style.setProperty('--v-scale', villain.scale || 1);
+            imgEl.style.setProperty('--v-pos-x', villain.posX || '50%');
+            imgEl.style.setProperty('--v-pos-y', villain.posY || '50%');
 
             // Cycle through every filename candidate before falling back to emoji
             let imgIdx = 0;
