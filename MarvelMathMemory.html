@@ -1096,6 +1096,7 @@
 
         #lose-screen {
             display: none;
+            z-index: 85;
             background: rgba(22, 4, 10, 0.86);
             backdrop-filter: blur(4px);
         }
@@ -1819,6 +1820,7 @@
         function playVillainVoice(audioCandidates) {
             stopVillainAudio();
             if (isMuted) return;
+            const mySession = sessionId;
             const audioEl = document.getElementById('audio-villain');
             if (!audioEl || !Array.isArray(audioCandidates) || audioCandidates.length === 0) {
                 playSynth('defeat');
@@ -1827,19 +1829,30 @@
 
             let idx = 0;
             const tryNext = () => {
+                if (mySession !== sessionId) return;
                 if (idx >= audioCandidates.length) {
                     audioEl.onerror = null;
                     playSynth('defeat');
                     return;
                 }
                 const src = audioCandidates[idx++];
-                audioEl.onerror = tryNext;
-                audioEl.src = src;
-                audioEl.currentTime = 0;
-                audioEl.muted = isMuted;
-                const p = audioEl.play();
-                if (p && typeof p.catch === 'function') {
-                    p.catch(() => tryNext());
+                let failedOnce = false;
+                const handleFail = () => {
+                    if (failedOnce || mySession !== sessionId) return;
+                    failedOnce = true;
+                    tryNext();
+                };
+
+                try {
+                    audioEl.onerror = handleFail;
+                    audioEl.src = src;
+                    audioEl.muted = isMuted;
+                    const p = audioEl.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => handleFail());
+                    }
+                } catch (e) {
+                    handleFail();
                 }
             };
             tryNext();
@@ -2457,15 +2470,25 @@
 
             setTimeout(() => {
                 if (mySession !== sessionId) return;
-                slotA.classList.remove('is-flipped', 'is-wrong');
-                slotB.classList.remove('is-flipped', 'is-wrong');
-                flippedIndices = [];
+                try {
+                    if (slotA) slotA.classList.remove('is-flipped', 'is-wrong');
+                    if (slotB) slotB.classList.remove('is-flipped', 'is-wrong');
+                    flippedIndices = [];
 
-                if (consecutiveMisses >= tier.maxMisses) {
-                    loseGame();
-                } else {
-                    inputLocked = false;
-                    updateHUD();
+                    if (consecutiveMisses >= tier.maxMisses) {
+                        loseGame();
+                    } else {
+                        inputLocked = false;
+                        updateHUD();
+                    }
+                } catch (err) {
+                    flippedIndices = [];
+                    if (consecutiveMisses >= tier.maxMisses) {
+                        loseGame();
+                    } else {
+                        inputLocked = false;
+                        updateHUD();
+                    }
                 }
             }, 860);
         }
@@ -2681,8 +2704,17 @@
             stopAudio('audio-theme');
             stopAllSFX();
             clearFXLayer();
+            inputLocked = false;
 
-            const tier = MISSIONS[currentMission];
+            // Show the Villain Takeover overlay immediately so the board can never freeze
+            const gameScreen = document.getElementById('game-screen');
+            const loseScreen = document.getElementById('lose-screen');
+            const wrapper = document.getElementById('game-wrapper');
+            if (gameScreen) gameScreen.style.display = 'none';
+            if (wrapper) wrapper.classList.add('defeat-filter');
+            if (loseScreen) loseScreen.style.display = 'flex';
+
+            const tier = MISSIONS[currentMission] || MISSIONS.avenger;
 
             let vIdx = Math.floor(Math.random() * VILLAINS.length);
             if (VILLAINS.length > 1 && vIdx === lastVillainIndex) {
@@ -2691,43 +2723,59 @@
             lastVillainIndex = vIdx;
             const villain = VILLAINS[vIdx];
 
-            const imgEl = document.getElementById('villain-img');
-            const fallbackEl = document.getElementById('villain-fallback-icon');
-            fallbackEl.style.display = 'none';
-            fallbackEl.innerText = villain.emoji || '😈';
-            imgEl.style.display = 'block';
-            imgEl.alt = villain.name;
-            imgEl.style.setProperty('--v-fit', villain.fit || 'cover');
-            imgEl.style.setProperty('--v-scale', villain.scale || 1);
-            imgEl.style.setProperty('--v-pos-x', villain.posX || '50%');
-            imgEl.style.setProperty('--v-pos-y', villain.posY || '50%');
-
-            // Cycle through every filename candidate before falling back to emoji
-            let imgIdx = 0;
-            const tryNextImg = () => {
-                if (imgIdx < villain.imgCandidates.length) {
-                    imgEl.src = villain.imgCandidates[imgIdx++];
-                } else {
-                    imgEl.onerror = null;
-                    imgEl.style.display = 'none';
-                    fallbackEl.style.display = 'block';
+            try {
+                const imgEl = document.getElementById('villain-img');
+                const fallbackEl = document.getElementById('villain-fallback-icon');
+                if (fallbackEl) {
+                    fallbackEl.style.display = 'none';
+                    fallbackEl.innerText = villain.emoji || '😈';
                 }
-            };
-            imgEl.onerror = tryNextImg;
-            tryNextImg();
+                if (imgEl) {
+                    imgEl.onerror = null;
+                    imgEl.style.display = 'block';
+                    imgEl.alt = villain.name;
+                    imgEl.style.setProperty('--v-fit', villain.fit || 'cover');
+                    imgEl.style.setProperty('--v-scale', String(villain.scale || 1));
+                    imgEl.style.setProperty('--v-pos-x', villain.posX || '50%');
+                    imgEl.style.setProperty('--v-pos-y', villain.posY || '50%');
 
-            document.getElementById('villain-name').innerText = villain.name;
-            document.getElementById('villain-quote').innerText = villain.quote;
-            document.getElementById('lose-stats').innerText =
-                `PAIRS CLEARED: ${matchedPairs}/${tier.pairs}  •  SCORE: ${score.toLocaleString('en-US')}`;
-            document.getElementById('lose-sub-tip').innerText =
-                `${tier.maxMisses} misses in a row drained your shields! Recharge and strike back!`;
+                    // Cycle through every filename candidate before falling back to emoji
+                    let imgIdx = 0;
+                    const tryNextImg = () => {
+                        if (Array.isArray(villain.imgCandidates) && imgIdx < villain.imgCandidates.length) {
+                            imgEl.src = villain.imgCandidates[imgIdx++];
+                        } else {
+                            imgEl.onerror = null;
+                            imgEl.style.display = 'none';
+                            if (fallbackEl) fallbackEl.style.display = 'block';
+                        }
+                    };
+                    imgEl.onerror = tryNextImg;
+                    tryNextImg();
+                }
 
-            document.getElementById('game-screen').style.display = 'none';
-            document.getElementById('game-wrapper').classList.add('defeat-filter');
-            document.getElementById('lose-screen').style.display = 'flex';
+                const nameEl = document.getElementById('villain-name');
+                const quoteEl = document.getElementById('villain-quote');
+                const statsEl = document.getElementById('lose-stats');
+                const tipEl = document.getElementById('lose-sub-tip');
 
-            playVillainVoice(villain.audioCandidates);
+                if (nameEl) nameEl.innerText = villain.name;
+                if (quoteEl) quoteEl.innerText = villain.quote;
+                if (statsEl) {
+                    statsEl.innerText =
+                        `PAIRS CLEARED: ${matchedPairs}/${tier.pairs}  •  SCORE: ${score.toLocaleString('en-US')}`;
+                }
+                if (tipEl) {
+                    tipEl.innerText =
+                        `${tier.maxMisses} misses in a row drained your shields! Recharge and strike back!`;
+                }
+            } catch (e) {}
+
+            try {
+                playVillainVoice(villain.audioCandidates);
+            } catch (e) {
+                playSynth('defeat');
+            }
         }
 
         function triggerHeroCelebration() {
