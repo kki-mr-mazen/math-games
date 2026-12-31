@@ -1,0 +1,3596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1060">
+    <title>Marvel Math Memory | MathStation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            /* Uniform square portrait size for all 5 villains (1:1 aspect ratio) */
+            --villain-box-size: 210px;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            overflow: auto;
+        }
+
+        body {
+            margin: 0;
+            padding: 16px 16px 48px 16px;
+            background: radial-gradient(circle at top, #2c0814 0%, #070914 100%);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            width: 100%;
+            min-width: fit-content;
+            min-height: 100vh;
+            overflow: auto;
+        }
+
+        /* ============================================================
+           FIXED MATHSTATION ARCADE CABINET (1020 x 700)
+           ============================================================ */
+        #game-wrapper {
+            width: 1020px;
+            height: 700px;
+            max-width: none;
+            max-height: none;
+            margin: auto;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid #ff3b4a;
+            border-radius: 16px;
+            box-shadow: 0 0 36px rgba(255, 59, 74, 0.45), 0 0 65px rgba(26, 115, 232, 0.32);
+            background-color: #090b16;
+            background-image: url('marvel_bg.png'), url('marvel_bg.jpg');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Dark Halftone & Vignette Overlay for High Readability */
+        #comic-vignette {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background-image:
+                radial-gradient(rgba(230, 36, 41, 0.14) 1.5px, transparent 1.5px),
+                radial-gradient(rgba(26, 115, 232, 0.14) 1.5px, transparent 1.5px),
+                linear-gradient(180deg, rgba(9, 11, 22, 0.68) 0%, rgba(9, 11, 22, 0.42) 50%, rgba(9, 11, 22, 0.78) 100%);
+            background-size: 18px 18px, 18px 18px, 100% 100%;
+            background-position: 0 0, 9px 9px, 0 0;
+            transition: background 0.45s ease;
+        }
+
+        #game-wrapper.defeat-filter #comic-vignette {
+            background: rgba(24, 4, 10, 0.86);
+        }
+
+        @keyframes cabinetShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-7px, 3px); }
+            40% { transform: translate(7px, -3px); }
+            60% { transform: translate(-5px, -2px); }
+            80% { transform: translate(5px, 2px); }
+        }
+
+        .cabinet-hit {
+            animation: cabinetShake 0.36s ease;
+        }
+
+        /* ============================================================
+           GAMEPLAY SCREEN & COMPACT TOP HUD (~51px)
+           ============================================================ */
+        #game-screen {
+            position: relative;
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+
+        .hud {
+            height: 51px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 0 14px;
+            background: rgba(9, 11, 22, 0.94);
+            border-bottom: 3px solid #e62429;
+            backdrop-filter: blur(5px);
+            z-index: 30;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mission-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.14);
+            white-space: nowrap;
+        }
+
+        .pairs-box {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(26, 115, 232, 0.85);
+            border-radius: 8px;
+            padding: 4px 10px;
+        }
+
+        .pairs-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11.5px;
+            font-weight: 900;
+            color: #60a5fa;
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+        }
+
+        .pair-pips {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+
+        .pair-pip {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            transition: background 0.25s, box-shadow 0.25s, transform 0.25s;
+        }
+
+        .pair-pip.cleared {
+            background: #ffd700;
+            border-color: #ffffff;
+            box-shadow: 0 0 8px rgba(255, 215, 0, 0.85);
+            transform: scale(1.15);
+        }
+
+        .score-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1.5px solid rgba(255, 215, 0, 0.45);
+            padding: 4px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        #combo-badge {
+            display: none;
+            font-size: 9.5px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #e62429, #ffd700);
+            color: #090b16;
+            font-weight: 900;
+            animation: comboPulse 0.75s ease-in-out infinite;
+        }
+
+        #combo-badge.active {
+            display: inline-block;
+        }
+
+        @keyframes comboPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+
+        .timer-box {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 900;
+            color: #00e676;
+            background: rgba(0, 230, 118, 0.12);
+            border: 1.5px solid rgba(0, 230, 118, 0.55);
+            padding: 4px 9px;
+            border-radius: 8px;
+            min-width: 84px;
+            text-align: center;
+            transition: color 0.2s, border-color 0.2s, background 0.2s;
+        }
+
+        .timer-box.is-preview {
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.18);
+            border-color: #ffd700;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
+        }
+
+        /* Dynamic Streak Shields (3, 4, or 5 depending on tier) */
+        .shields-box {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1.5px solid rgba(230, 36, 41, 0.65);
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-size: 15px;
+        }
+
+        .shield-pip {
+            display: inline-block;
+            transition: opacity 0.25s, transform 0.25s, filter 0.25s;
+            filter: drop-shadow(0 0 5px rgba(26, 115, 232, 0.85));
+        }
+
+        .shield-pip.lost {
+            opacity: 0.2;
+            filter: grayscale(100%);
+            transform: scale(0.8);
+        }
+
+        .icon-btn {
+            background: rgba(230, 36, 41, 0.22);
+            border: 2px solid rgba(230, 36, 41, 0.85);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 15px;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .icon-btn:hover { filter: brightness(1.15); }
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* ============================================================
+           CENTER ARENA (~586px) & 2:3 PORTRAIT FLEX-WRAP CARD BOARD
+           ============================================================ */
+        #arena {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            overflow: hidden;
+        }
+
+        /* Slim Top Memorize Progress Bar (Unobstructed Cards) */
+        #preview-bar-track {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: rgba(9, 11, 22, 0.78);
+            z-index: 35;
+            display: none;
+            overflow: hidden;
+        }
+
+        #preview-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #e62429 0%, #ffd700 50%, #00e676 100%);
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
+            transform-origin: left center;
+        }
+
+        #card-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: center;
+            width: 100%;
+        }
+
+        /* Recruit (Easy — 12 cards / 6 pairs): 2 rows of 6 cards (144x216) */
+        #card-grid.grid-recruit {
+            max-width: 960px;
+            gap: 14px;
+        }
+        #card-grid.grid-recruit .card-slot {
+            width: 144px;
+            height: 216px;
+        }
+
+        /* Avenger (Medium — 16 cards / 8 pairs): 2 rows of 8 cards (112x168) */
+        #card-grid.grid-avenger {
+            max-width: 980px;
+            gap: 10px;
+        }
+        #card-grid.grid-avenger .card-slot {
+            width: 112px;
+            height: 168px;
+        }
+
+        /* Master (Hard — 20 cards / 10 pairs): 3 centered rows 7, 7, 6 (116x174) */
+        #card-grid.grid-master {
+            max-width: 920px;
+            gap: 10px 12px;
+        }
+        #card-grid.grid-master .card-slot {
+            width: 116px;
+            height: 174px;
+        }
+
+        /* Floating FX Layer Inside Cabinet */
+        #fx-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 60;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           3D PORTRAIT COMIC CARD STYLING (EXACT 2:3 PROPORTIONS)
+           ============================================================ */
+        .card-slot {
+            perspective: 1000px;
+            position: relative;
+            flex-shrink: 0;
+            transition: opacity 0.28s ease;
+        }
+
+        /* Keep exact slot in flex-wrap layout when matched */
+        .card-slot.is-matched {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+
+        .card-slot.is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* Steady, Easy-to-Read Assist Glow (No bouncing so numbers stay legible) */
+        @keyframes assistSteadyGlow {
+            0%, 100% {
+                box-shadow: 0 0 18px #ffd700, 0 0 32px #38bdf8, 4px 4px 0px #090b16;
+            }
+            50% {
+                box-shadow: 0 0 28px #ffd700, 0 0 46px #38bdf8, 4px 4px 0px #090b16;
+            }
+        }
+
+        .card-slot.is-assist-revealed {
+            z-index: 25;
+        }
+
+        .card-slot.is-assist-revealed .card-inner {
+            transform: rotateY(180deg) scale(1.06);
+        }
+
+        .card-slot.is-assist-revealed .card-front {
+            border-color: #ffd700 !important;
+            animation: assistSteadyGlow 0.9s ease-in-out infinite;
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 3px 3px 0px #090b16, 0 6px 14px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Card Back: Full Uncropped 2:3 Portrait Comic Cover */
+        .card-back {
+            background: #0c0d14;
+            border: 3px solid #e62429;
+        }
+
+        .card-back.cue-expression {
+            border: 3px solid #e62429;
+        }
+
+        .card-back.cue-product {
+            border: 3px solid #1e88ff;
+        }
+
+        .cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            background: #0c0d14;
+            position: relative;
+            z-index: 3;
+        }
+
+        /* Vibrant CSS/SVG Comic Cover Fallback (Only visible if image is missing) */
+        .cover-fallback {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 7px;
+            background: linear-gradient(155deg, var(--c-primary) 0%, var(--c-secondary) 100%);
+        }
+
+        .cover-fallback::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.1) 0px, rgba(255, 255, 255, 0.1) 6px, transparent 6px, transparent 14px),
+                radial-gradient(rgba(0, 0, 0, 0.28) 1.5px, transparent 1.5px);
+            background-size: 100% 100%, 10px 10px;
+            pointer-events: none;
+        }
+
+        .cover-top-bar {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #090b16;
+            color: #ffffff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1.5px solid rgba(255, 255, 255, 0.45);
+            font-family: 'Bangers', cursive;
+            font-size: 13px;
+            letter-spacing: 0.08em;
+        }
+
+        .cover-top-bar .issue-num {
+            color: #ffd700;
+        }
+
+        .cover-emblem-wrap {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cover-emblem {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: var(--c-accent);
+            border: 3px solid #090b16;
+            box-shadow: 3px 3px 0px #090b16;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+        }
+
+        .cover-footer-bar {
+            position: relative;
+            z-index: 2;
+            background: #ffffff;
+            color: #090b16;
+            border: 2px solid #090b16;
+            border-radius: 4px;
+            text-align: center;
+            font-family: 'Bangers', cursive;
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            padding: 2px 3px;
+        }
+
+        /* Card Front: EXPRESSION Card */
+        .card-front {
+            transform: rotateY(180deg);
+            padding: 8px 6px;
+            text-align: center;
+            justify-content: space-between;
+        }
+
+        .card-front.type-expression {
+            background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 62%, #dbeafe 100%);
+            border: 3px solid #e62429;
+            box-shadow: 3px 3px 0px #090b16, inset 0 0 0 2px rgba(26, 115, 232, 0.22);
+        }
+
+        .front-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1.5px solid #090b16;
+        }
+
+        .badge-expr {
+            background: #e62429;
+            color: #ffffff;
+        }
+
+        .badge-product {
+            background: #1a73e8;
+            color: #ffffff;
+        }
+
+        .expr-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .expr-primary {
+            font-family: 'Bangers', cursive;
+            font-size: 36px;
+            letter-spacing: 0.05em;
+            color: #090b16;
+            line-height: 1;
+            text-shadow: 1.5px 1.5px 0px rgba(26, 115, 232, 0.25);
+        }
+
+        #card-grid.grid-recruit .expr-primary {
+            font-size: 44px;
+        }
+
+        .expr-alt-badge {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            color: #e62429;
+            background: #fee2e2;
+            border: 1.5px solid #090b16;
+            box-shadow: 2px 2px 0px #090b16;
+            border-radius: 999px;
+            padding: 2px 10px;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        #card-grid.grid-recruit .expr-alt-badge {
+            font-size: 15px;
+            padding: 3px 12px;
+        }
+
+        .expr-square-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 8.5px;
+            font-weight: 900;
+            color: #1a73e8;
+            background: #dbeafe;
+            border: 1.5px solid #090b16;
+            border-radius: 999px;
+            padding: 2px 8px;
+        }
+
+        .front-footer-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 8px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #475569;
+            text-transform: uppercase;
+        }
+
+        /* Card Front: PRODUCT Card */
+        .card-front.type-product {
+            background: radial-gradient(circle at center, #fef08a 0%, #f59e0b 68%, #d97706 100%);
+            border: 3px solid #1a73e8;
+            box-shadow: 3px 3px 0px #090b16, inset 0 0 14px rgba(255, 255, 255, 0.45);
+        }
+
+        .product-value {
+            font-family: 'Bangers', cursive;
+            font-size: 56px;
+            letter-spacing: 0.05em;
+            color: #ffffff;
+            -webkit-text-stroke: 2px #090b16;
+            text-shadow: 3px 3px 0px #090b16;
+            line-height: 1;
+        }
+
+        #card-grid.grid-recruit .product-value {
+            font-size: 68px;
+        }
+
+        .product-answer-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+            color: #090b16;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1.5px solid #090b16;
+            border-radius: 999px;
+            padding: 2px 9px;
+        }
+
+        /* Mismatch Shake */
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .card-slot.is-wrong {
+            animation: wrongShake 0.4s ease;
+        }
+
+        .card-slot.is-wrong .card-front {
+            border-color: #e62429 !important;
+            box-shadow: 0 0 22px rgba(230, 36, 41, 0.95), 3px 3px 0px #090b16 !important;
+        }
+
+        /* ============================================================
+           AUDIO-SYNCED COLLISION CLONES & COMIC EXPLOSION FX
+           ============================================================ */
+        .collision-clone {
+            position: absolute;
+            z-index: 62;
+            pointer-events: none;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 6px;
+            text-align: center;
+        }
+
+        .collision-clone.assist-glow {
+            border-color: #ffd700 !important;
+            box-shadow: 0 0 26px #ffd700, 0 0 46px #38bdf8, 4px 4px 0px #090b16 !important;
+        }
+
+        @keyframes emojiBurst {
+            0% {
+                transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.55) rotate(var(--rot));
+                opacity: 0;
+            }
+        }
+
+        .fx-emoji {
+            position: absolute;
+            z-index: 75;
+            pointer-events: none;
+            font-size: 36px;
+            animation: emojiBurst var(--fx-dur, 900ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes comicShoutPop {
+            0% { transform: translate(-50%, -50%) scale(0.25) rotate(-10deg); opacity: 0; }
+            22% { transform: translate(-50%, -50%) scale(1.24) rotate(-3deg); opacity: 1; }
+            74% { transform: translate(-50%, -60%) scale(1.06) rotate(2deg); opacity: 1; }
+            100% { transform: translate(-50%, -82%) scale(0.86) rotate(5deg); opacity: 0; }
+        }
+
+        .fx-shout {
+            position: absolute;
+            z-index: 80;
+            pointer-events: none;
+            font-family: 'Bangers', cursive;
+            font-size: 56px;
+            letter-spacing: 0.08em;
+            padding: 4px 26px;
+            border-radius: 14px;
+            border: 4px solid #090b16;
+            box-shadow: 6px 6px 0px #090b16, 0 0 28px rgba(255, 215, 0, 0.85);
+            -webkit-text-stroke: 1.5px #090b16;
+            text-shadow: 3px 3px 0px #090b16;
+            white-space: nowrap;
+            animation: comicShoutPop var(--fx-dur, 950ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Non-blocking top equation banner during Assist Reveal */
+        @keyframes assistTopBannerFade {
+            0% { transform: translateX(-50%) translateY(-10px) scale(0.9); opacity: 0; }
+            14% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+            86% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateX(-50%) translateY(-8px) scale(0.95); opacity: 0; }
+        }
+
+        .fx-assist-banner {
+            position: absolute;
+            left: 50%;
+            top: 10px;
+            z-index: 78;
+            pointer-events: none;
+            font-family: 'Bangers', cursive;
+            font-size: 32px;
+            letter-spacing: 0.08em;
+            padding: 3px 22px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #1a73e8, #0ea5e9, #1a73e8);
+            color: #ffd700;
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 24px rgba(56, 189, 248, 0.85), 4px 4px 0px #090b16;
+            -webkit-text-stroke: 1px #090b16;
+            text-shadow: 2px 2px 0px #090b16;
+            white-space: nowrap;
+            animation: assistTopBannerFade var(--reveal-dur, 2000ms) ease-in-out forwards;
+        }
+
+        /* ============================================================
+           COMPACT BOTTOM CONTROLS BAR (~55px)
+           ============================================================ */
+        .controls-bar {
+            height: 55px;
+            flex-shrink: 0;
+            background: rgba(9, 11, 22, 0.95);
+            border-top: 3px solid #1a73e8;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 25;
+        }
+
+        #feedback-bar {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid rgba(96, 165, 250, 0.55);
+            border-radius: 10px;
+            padding: 6px 14px;
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #e2e8f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #feedback-bar.fb-match {
+            color: #00e676;
+            border-color: #00e676;
+            background: rgba(0, 230, 118, 0.14);
+        }
+
+        #feedback-bar.fb-miss {
+            color: #fca5a5;
+            border-color: #e62429;
+            background: rgba(230, 36, 41, 0.16);
+        }
+
+        #feedback-bar.fb-assist {
+            color: #ffd700;
+            border-color: #ffd700;
+            background: rgba(26, 115, 232, 0.25);
+        }
+
+        #feedback-bar.fb-preview {
+            color: #ffd700;
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.14);
+        }
+
+        .ctrl-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.9px;
+            height: 38px;
+            padding: 0 18px;
+            border-radius: 10px;
+            border: 2.5px solid #ffd700;
+            color: #ffffff;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.08s, filter 0.15s, opacity 0.2s;
+        }
+
+        .ctrl-btn:hover { filter: brightness(1.14); }
+        .ctrl-btn:active { transform: translateY(2px); }
+        .ctrl-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            filter: grayscale(40%);
+        }
+
+        .btn-assist {
+            background: linear-gradient(90deg, #1a73e8 0%, #e62429 100%);
+            box-shadow: 0 3px 0 #090b16, 0 0 16px rgba(255, 215, 0, 0.45);
+        }
+
+        .btn-start-now {
+            background: linear-gradient(90deg, #00c853 0%, #00e676 100%);
+            color: #061812;
+            border-color: #ffffff;
+            box-shadow: 0 3px 0 #090b16, 0 0 18px rgba(0, 230, 118, 0.65);
+        }
+
+        /* ============================================================
+           UNIFIED MATHSTATION OVERLAYS (START, VICTORY, VILLAIN LOSE)
+           ============================================================ */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 65;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 14px 24px;
+        }
+
+        #start-screen {
+            background: linear-gradient(180deg, rgba(16, 10, 28, 0.88) 0%, rgba(9, 11, 22, 0.95) 100%);
+            backdrop-filter: blur(4px);
+        }
+
+        .top-corner-nav {
+            position: absolute;
+            top: 12px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .arcade-back {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffd700;
+            text-decoration: none;
+            background: rgba(230, 36, 41, 0.24);
+            border: 1.5px solid #ffd700;
+            padding: 6px 14px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+        }
+
+        .game-title {
+            font-family: 'Bangers', cursive;
+            font-size: 3.7rem;
+            line-height: 1;
+            margin: 4px 0 2px;
+            letter-spacing: 0.08em;
+            background: linear-gradient(180deg, #ffd700 0%, #ff8a00 42%, #e62429 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 0 #090b16) drop-shadow(0 0 18px rgba(230, 36, 41, 0.55));
+        }
+
+        .creator-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12.5px;
+            color: #60a5fa;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        /* 2-Column Mission Briefing Card */
+        .briefing-card {
+            max-width: 880px;
+            width: 100%;
+            background: rgba(14, 18, 36, 0.92);
+            border: 2px solid rgba(230, 36, 41, 0.7);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            text-align: left;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+        }
+
+        .briefing-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11.5px;
+            color: #ffd700;
+            letter-spacing: 1.4px;
+            margin-bottom: 7px;
+            text-align: center;
+        }
+
+        .briefing-steps {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            font-size: 13.5px;
+            line-height: 1.4;
+            color: #eef2ff;
+        }
+
+        .brief-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.25);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .brief-item strong {
+            display: block;
+            color: #ffd700;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10.5px;
+            margin-bottom: 3px;
+        }
+
+        /* Start Screen 2:3 Portrait Comic Cover Picker */
+        .cover-strip {
+            max-width: 880px;
+            width: 100%;
+            background: rgba(14, 18, 36, 0.9);
+            border: 2px solid rgba(26, 115, 232, 0.75);
+            border-radius: 12px;
+            padding: 8px 14px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .cover-strip-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10.5px;
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            color: #93c5fd;
+        }
+
+        #cover-picker {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cover-thumb-btn {
+            background: rgba(9, 11, 22, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 5px 6px 4px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #e2e8f0;
+            transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+        }
+
+        .cover-thumb-btn:hover {
+            transform: translateY(-3px);
+            border-color: #93c5fd;
+        }
+
+        .cover-thumb-btn.selected {
+            border-color: #ffd700;
+            box-shadow: 0 0 14px rgba(255, 215, 0, 0.85);
+            transform: translateY(-3px) scale(1.04);
+            color: #ffd700;
+        }
+
+        /* Exact 2:3 Portrait Mini Cover (48x72) */
+        .thumb-frame {
+            width: 48px;
+            height: 72px;
+            border-radius: 5px;
+            overflow: hidden;
+            background: #0c0d14;
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .thumb-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            background: #0c0d14;
+            position: relative;
+            z-index: 2;
+        }
+
+        .thumb-fallback {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            background: linear-gradient(150deg, var(--c-primary), var(--c-secondary));
+        }
+
+        .thumb-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        /* 3-Tier Difficulty Selector Cards */
+        .mission-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 880px;
+        }
+
+        .mission-card {
+            background: rgba(14, 18, 36, 0.95);
+            border: 2.5px solid var(--mcolor);
+            border-radius: 14px;
+            padding: 10px 10px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .mission-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 22px var(--mglow);
+        }
+
+        .mission-card:active { transform: scale(0.96); }
+
+        .mission-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14.5px;
+            font-weight: 900;
+            color: var(--mcolor);
+            letter-spacing: 0.8px;
+        }
+
+        .mission-sub {
+            font-size: 12px;
+            color: #e2e8f0;
+        }
+
+        .mission-limits {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            font-weight: 700;
+            color: #93c5fd;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        .mission-best {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10.5px;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            padding: 2px 10px;
+            border-radius: 999px;
+            margin-top: 2px;
+        }
+
+        /* ============================================================
+           VICTORY & 5-VILLAIN TAKEOVER SCREENS
+           ============================================================ */
+        #win-screen {
+            display: none;
+            background: rgba(9, 11, 22, 0.84);
+            backdrop-filter: blur(4px);
+            overflow: hidden;
+        }
+
+        /* Rotating Classic Comic Sunburst Behind Victory Card */
+        .win-sunburst {
+            position: absolute;
+            width: 1400px;
+            height: 1400px;
+            top: 50%;
+            left: 50%;
+            margin-left: -700px;
+            margin-top: -700px;
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 215, 0, 0.16) 0deg 10deg,
+                transparent 10deg 22deg
+            );
+            animation: sunburstSpin 26s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes sunburstSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        #lose-screen {
+            display: none;
+            z-index: 85;
+            background: rgba(22, 4, 10, 0.86);
+            backdrop-filter: blur(4px);
+        }
+
+        .result-card {
+            position: relative;
+            z-index: 2;
+            background: rgba(14, 18, 36, 0.96);
+            border: 3px solid #ffd700;
+            border-radius: 18px;
+            padding: 20px 30px;
+            max-width: 660px;
+            width: 92%;
+            box-shadow: 0 0 42px rgba(255, 215, 0, 0.45), 0 14px 40px rgba(0, 0, 0, 0.85);
+            animation: popIn 0.42s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Two-Column Collector's Comic Edition Victory Card */
+        .win-collector-card {
+            max-width: 820px;
+            width: 94%;
+            padding: 22px 26px;
+            display: flex;
+            align-items: center;
+            gap: 26px;
+            text-align: left;
+            border: 3.5px solid #ffd700;
+            box-shadow:
+                0 0 48px rgba(255, 215, 0, 0.42),
+                0 0 24px rgba(230, 36, 41, 0.35),
+                0 16px 42px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Left Column: Graded Comic Slab + Holographic Foil + Ink Stamp */
+        .collector-showcase {
+            width: 214px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .collector-slab {
+            width: 202px;
+            background: linear-gradient(165deg, #27344f 0%, #0d1224 55%, #1a2238 100%);
+            border: 3px solid #ffd700;
+            border-radius: 14px;
+            padding: 8px;
+            box-shadow:
+                6px 6px 0px #090b16,
+                0 0 26px rgba(255, 215, 0, 0.38);
+            position: relative;
+            animation: slabSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes slabSlideIn {
+            0% { transform: translateX(-34px) rotate(-6deg); opacity: 0; }
+            100% { transform: translateX(0) rotate(-1.5deg); opacity: 1; }
+        }
+
+        .slab-grade-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: #ffffff;
+            color: #090b16;
+            border: 2px solid #090b16;
+            border-radius: 7px;
+            padding: 4px 7px;
+            margin-bottom: 7px;
+        }
+
+        .slab-grade-score {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            line-height: 1;
+            padding: 3px 6px;
+            border-radius: 5px;
+            background: #ffd700;
+            color: #090b16;
+            border: 1.5px solid #090b16;
+        }
+
+        .slab-grade-score.grade-mint { background: #00e676; color: #051c12; }
+        .slab-grade-score.grade-fine { background: #38bdf8; color: #071929; }
+        .slab-grade-score.grade-good { background: #ffd700; color: #090b16; }
+
+        .slab-grade-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            line-height: 1.1;
+        }
+
+        .slab-grade-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 0.6px;
+            color: #090b16;
+        }
+
+        .slab-issue-tag {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #e62429;
+            text-transform: uppercase;
+        }
+
+        /* Exact 2:3 Portrait Cover Frame (180x270) */
+        .collector-cover-frame {
+            width: 180px;
+            height: 270px;
+            margin: 0 auto;
+            border-radius: 7px;
+            overflow: hidden;
+            position: relative;
+            background: #0c0d14;
+            border: 2.5px solid #090b16;
+        }
+
+        /* Holographic Gold Foil Sheen Sweeping Across Cover */
+        .foil-shine {
+            position: absolute;
+            inset: 0;
+            z-index: 6;
+            pointer-events: none;
+            background: linear-gradient(
+                118deg,
+                transparent 24%,
+                rgba(255, 255, 255, 0.12) 38%,
+                rgba(255, 215, 0, 0.45) 48%,
+                rgba(255, 255, 255, 0.52) 52%,
+                rgba(255, 215, 0, 0.25) 58%,
+                transparent 72%
+            );
+            transform: translateX(-140%);
+            animation: foilSweep 3.2s ease-in-out infinite;
+        }
+
+        @keyframes foilSweep {
+            0%, 15% { transform: translateX(-140%); }
+            55%, 100% { transform: translateX(140%); }
+        }
+
+        /* Heavy Diagonal Comic Ink Stamp */
+        .comic-ink-stamp {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            z-index: 12;
+            padding: 5px 14px;
+            border: 4px solid #e62429;
+            border-radius: 8px;
+            background: rgba(9, 11, 22, 0.88);
+            box-shadow:
+                inset 0 0 0 2px #ffd700,
+                0 0 18px rgba(230, 36, 41, 0.85),
+                4px 4px 0px #090b16;
+            font-family: 'Bangers', cursive;
+            font-size: 27px;
+            letter-spacing: 0.08em;
+            line-height: 1;
+            color: #ffd700;
+            -webkit-text-stroke: 1px #090b16;
+            text-shadow: 2px 2px 0px #090b16;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateX(-50%) rotate(-10deg) scale(2.4);
+        }
+
+        .comic-ink-stamp.stamped {
+            animation: stampSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+        }
+
+        @keyframes stampSlam {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) rotate(-18deg) scale(2.5);
+            }
+            70% {
+                opacity: 1;
+                transform: translateX(-50%) rotate(-8deg) scale(0.92);
+            }
+            100% {
+                opacity: 0.96;
+                transform: translateX(-50%) rotate(-10deg) scale(1);
+            }
+        }
+
+        /* Right Column: Stats, Ink SVG Stars, Optional Hero Quote & Actions */
+        .collector-details {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .record-badge {
+            display: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: #090b16;
+            background: linear-gradient(90deg, #00e676, #ffd700);
+            border: 2px solid #090b16;
+            box-shadow: 3px 3px 0px #090b16;
+            padding: 4px 13px;
+            border-radius: 999px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+
+        .win-title {
+            font-family: 'Bangers', cursive;
+            font-size: 3.45rem;
+            line-height: 0.98;
+            margin: 0 0 4px;
+            color: #ffd700;
+            letter-spacing: 0.08em;
+            -webkit-text-stroke: 1.5px #090b16;
+            text-shadow: 4px 4px 0px #090b16, 0 0 22px rgba(255, 215, 0, 0.72);
+        }
+
+        .win-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #60a5fa;
+            letter-spacing: 1.2px;
+            margin-bottom: 10px;
+        }
+
+        /* Sharp Ink-Outlined Comic SVG Stars (No Emojis) */
+        .stars-svg-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 12px;
+        }
+
+        .comic-star-svg {
+            width: 38px;
+            height: 38px;
+            filter: drop-shadow(3px 3px 0px #090b16);
+            transition: transform 0.25s ease;
+        }
+
+        .comic-star-svg.earned {
+            filter: drop-shadow(3px 3px 0px #090b16) drop-shadow(0 0 10px rgba(255, 215, 0, 0.85));
+            animation: starPopIn 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28) backwards;
+        }
+
+        .comic-star-svg.earned:nth-child(2) { animation-delay: 0.1s; }
+        .comic-star-svg.earned:nth-child(3) { animation-delay: 0.2s; }
+
+        @keyframes starPopIn {
+            0% { transform: scale(0.3) rotate(-25deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .stats-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 4px 0 10px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(230, 36, 41, 0.55);
+            border-radius: 10px;
+            padding: 9px 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 9.5px;
+            font-family: 'Orbitron', sans-serif;
+            color: #cbd5e1;
+            letter-spacing: 1px;
+            margin-bottom: 3px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .stat-sub-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #ffd700;
+            margin-top: 2px;
+        }
+
+        .win-extra-meta {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #93c5fd;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        /* Comic Speech Bubble Pointing Toward the Collector's Comic Cover */
+        .hero-win-quote {
+            display: none;
+            position: relative;
+            width: 100%;
+            background: #ffffff;
+            color: #090b16;
+            border: 3.5px solid #090b16;
+            border-radius: 14px;
+            padding: 9px 15px;
+            margin-bottom: 14px;
+            box-shadow: 5px 5px 0px #090b16;
+            font-family: 'Bangers', cursive;
+            font-size: 1.32rem;
+            letter-spacing: 0.05em;
+            line-height: 1.22;
+        }
+
+        /* Left-pointing comic speech tail aiming at the comic cover slab */
+        .hero-win-quote::before {
+            content: '';
+            position: absolute;
+            left: -17px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-width: 10px 17px 10px 0;
+            border-style: solid;
+            border-color: transparent #090b16 transparent transparent;
+        }
+
+        .hero-win-quote::after {
+            content: '';
+            position: absolute;
+            left: -11px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-width: 7px 13px 7px 0;
+            border-style: solid;
+            border-color: transparent #ffffff transparent transparent;
+        }
+
+        @keyframes heroBubblePop {
+            0% { transform: scale(0.82) translateX(-10px); opacity: 0; }
+            100% { transform: scale(1) translateX(0); opacity: 1; }
+        }
+
+        .hero-win-quote.popped {
+            animation: heroBubblePop 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.35s backwards;
+        }
+
+        .hero-win-quote .hero-speaker {
+            color: #e62429;
+            margin-right: 6px;
+        }
+
+        .collector-details .end-actions {
+            justify-content: flex-start;
+            width: 100%;
+        }
+
+        /* Compact Centered Villain Defeat Card (Uniform Square Portrait Box) */
+        .lose-card {
+            max-width: 580px;
+            border-color: #e62429;
+            background: #14060d;
+            box-shadow: 0 0 44px rgba(230, 36, 41, 0.65), 0 14px 40px rgba(0, 0, 0, 0.9);
+            padding: 18px 28px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Uniform 210x210 Square Portrait Frame */
+        #villain-frame {
+            width: var(--villain-box-size);
+            height: var(--villain-box-size);
+            margin: 2px auto 2px;
+            flex-shrink: 0;
+            border-radius: 14px;
+            background: #000000;
+            border: 4px solid #ffd700;
+            box-shadow: 0 0 26px rgba(230, 36, 41, 0.72), 0 0 12px rgba(255, 215, 0, 0.45);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #villain-img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: var(--v-fit, cover);
+            object-position: var(--v-pos-x, 50%) var(--v-pos-y, 50%);
+            transform: scale(var(--v-scale, 1));
+            transform-origin: center center;
+        }
+
+        #villain-fallback-icon {
+            display: none;
+            font-size: 86px;
+            filter: drop-shadow(0 0 18px rgba(230, 36, 41, 0.85));
+        }
+
+        .lose-title {
+            font-family: 'Bangers', cursive;
+            font-size: 2.9rem;
+            line-height: 1;
+            margin: 0;
+            color: #e62429;
+            letter-spacing: 0.08em;
+            -webkit-text-stroke: 1.5px #090b16;
+            text-shadow: 4px 4px 0px #090b16, 0 0 22px rgba(230, 36, 41, 0.85);
+        }
+
+        #villain-name {
+            font-family: 'Bangers', cursive;
+            font-size: 2rem;
+            line-height: 1;
+            color: #ffd700;
+            letter-spacing: 0.08em;
+            text-shadow: 3px 3px 0px #090b16;
+        }
+
+        .comic-bubble {
+            position: relative;
+            width: 100%;
+            max-width: 490px;
+            margin-top: 6px;
+            background: #ffffff;
+            color: #090b16;
+            border: 3.5px solid #090b16;
+            border-radius: 16px;
+            padding: 10px 16px;
+            box-shadow: 5px 5px 0px #090b16;
+            font-family: 'Bangers', cursive;
+            font-size: 1.35rem;
+            letter-spacing: 0.05em;
+            line-height: 1.25;
+            text-align: center;
+        }
+
+        .comic-bubble::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 11px 15px 11px;
+            border-style: solid;
+            border-color: transparent transparent #090b16 transparent;
+        }
+
+        .comic-bubble::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 8px 11px 8px;
+            border-style: solid;
+            border-color: transparent transparent #ffffff transparent;
+        }
+
+        #lose-stats {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            color: #93c5fd;
+            letter-spacing: 0.8px;
+            margin-top: 2px;
+        }
+
+        #lose-sub-tip {
+            font-size: 12.5px;
+            color: #f4dce4;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .end-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .menu-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 1.1px;
+            padding: 11px 22px;
+            border-radius: 12px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .menu-btn:hover { filter: brightness(1.12); }
+        .menu-btn:active { transform: scale(0.95); }
+
+        .btn-next-mission {
+            background: linear-gradient(90deg, #e62429, #f59e0b);
+            color: #ffffff;
+            box-shadow: 0 0 22px rgba(230, 36, 41, 0.65);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #1a73e8 0%, #0d47a1 100%);
+            border-color: #ffd700;
+        }
+
+        /* Real Comic Paper Confetti Ribbons & Sparks (Zero Emojis) */
+        @keyframes comicConfettiFall {
+            0% {
+                transform: translateY(-40px) translateX(0) rotate(0deg) rotateX(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: translateY(50vh) translateX(var(--sway, 34px)) rotate(210deg) rotateX(180deg);
+                opacity: 0.96;
+            }
+            100% {
+                transform: translateY(112vh) translateX(calc(var(--sway, 34px) * -0.7)) rotate(440deg) rotateX(360deg);
+                opacity: 0;
+            }
+        }
+
+        .comic-confetti {
+            position: fixed;
+            top: 0;
+            z-index: 95;
+            pointer-events: none;
+            border: 1.5px solid #090b16;
+            box-shadow: 2px 2px 0px rgba(9, 11, 22, 0.7);
+            animation: comicConfettiFall linear forwards;
+        }
+
+        audio { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Hidden MathStation Audio Elements (Fault-Tolerant with Web Audio Fallback) -->
+    <audio id="audio-theme" src="marvel_theme.mp3" loop preload="metadata"></audio>
+    <audio id="audio-flip" src="marvel_flip.mp3" preload="metadata"></audio>
+    <audio id="audio-match" src="marvel_match.mp3" preload="metadata"></audio>
+    <audio id="audio-miss" src="marvel_miss.mp3" preload="metadata"></audio>
+    <audio id="audio-victory" src="marvel_victory.mp3" preload="metadata"></audio>
+    <audio id="audio-assist" preload="metadata">
+        <source src="avengers_assemble.mp3" type="audio/mpeg">
+        <source src="marvel_assist.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="audio-villain" preload="metadata"></audio>
+    <audio id="audio-hero-win" preload="metadata"></audio>
+
+    <div id="game-wrapper">
+        <div id="comic-vignette"></div>
+
+        <!-- ============================================================
+             GAMEPLAY SCREEN (COMPACT HUD + 2:3 PORTRAIT BOARD + ASSIST)
+             ============================================================ -->
+        <div id="game-screen">
+            <div class="hud">
+                <div class="hud-group">
+                    <span class="mission-pill" id="hud-mission">AVENGER</span>
+                    <div class="pairs-box">
+                        <span class="pairs-text" id="hud-pairs">PAIRS 0/8</span>
+                        <div class="pair-pips" id="pair-pips"></div>
+                    </div>
+                    <div class="score-box">
+                        <span>PTS <span id="hud-score">0</span></span>
+                        <span id="combo-badge">2x COMBO!</span>
+                    </div>
+                </div>
+
+                <div class="hud-group">
+                    <div class="timer-box" id="timer-display">⏱ 00:00</div>
+                    <div class="shields-box" id="shields-display" title="Consecutive Misses Left Before Villain Takeover"></div>
+                    <button class="icon-btn" id="mute-btn-hud" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+                    <button class="icon-btn" onclick="resetToStart()" title="Main Menu">🏠</button>
+                </div>
+            </div>
+
+            <div id="arena">
+                <div id="preview-bar-track">
+                    <div id="preview-bar-fill"></div>
+                </div>
+                <div id="card-grid" class="grid-avenger"></div>
+                <div id="fx-layer"></div>
+            </div>
+
+            <div class="controls-bar">
+                <div id="feedback-bar">Study the board — cards will flip face-down soon!</div>
+                <button class="ctrl-btn btn-assist" id="assist-btn" type="button" onclick="handleRightActionBtn()">🦸 ASSIST (4)</button>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             UNIFIED MATHSTATION START SCREEN (CLEAN BRIEFING + COVERS)
+             ============================================================ -->
+        <div id="start-screen" class="overlay">
+            <div class="top-corner-nav">
+                <a href="index.html" class="arcade-back">← MATHSTATION</a>
+                <button class="icon-btn" id="mute-btn-start" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+            </div>
+
+            <h1 class="game-title">MARVEL MATH MEMORY</h1>
+            <div class="creator-tag">Created by Mr. Mazen</div>
+
+            <div class="briefing-card">
+                <div class="briefing-title">MISSION BRIEFING — TIMES TABLES (0–12)</div>
+                <div class="briefing-steps">
+                    <div class="brief-item">
+                        <strong>1. STUDY &amp; MATCH</strong>
+                        All cards start face-up briefly so you can study the board! Then match red FACT cards with blue PRODUCT cards.
+                    </div>
+                    <div class="brief-item">
+                        <strong>2. SHIELDS &amp; AVENGERS ASSIST</strong>
+                        Too many misses in a row lets a Marvel Villain take over! Tap <b>ASSIST</b> to summon the Avengers and clear a pair.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2:3 Portrait Comic Book Cover Picker -->
+            <div class="cover-strip">
+                <div class="cover-strip-title">CHOOSE DECK COVER:</div>
+                <div id="cover-picker"></div>
+            </div>
+
+            <!-- 3 MathStation Difficulty Selector Cards -->
+            <div class="mission-row">
+                <button class="mission-card" style="--mcolor:#00e676; --mglow:rgba(0,230,118,0.45);" onclick="startGame('recruit')">
+                    <span class="mission-name">🟢 RECRUIT</span>
+                    <span class="mission-sub">Easy • 12 Cards (6 Pairs)</span>
+                    <span class="mission-limits">👀 5s Peek • 🛡️ 3 Misses • 🦸 3 Assists</span>
+                    <span class="mission-best" id="best-recruit">BEST: --:--</span>
+                </button>
+
+                <button class="mission-card" style="--mcolor:#1a73e8; --mglow:rgba(26,115,232,0.5);" onclick="startGame('avenger')">
+                    <span class="mission-name">🔵 AVENGER</span>
+                    <span class="mission-sub">Medium • 16 Cards (8 Pairs)</span>
+                    <span class="mission-limits">👀 10s Peek • 🛡️ 4 Misses • 🦸 4 Assists</span>
+                    <span class="mission-best" id="best-avenger">BEST: --:--</span>
+                </button>
+
+                <button class="mission-card" style="--mcolor:#e62429; --mglow:rgba(230,36,41,0.55);" onclick="startGame('master')">
+                    <span class="mission-name">🔴 MASTER</span>
+                    <span class="mission-sub">Hard • 20 Cards (10 Pairs)</span>
+                    <span class="mission-limits">👀 15s Peek • 🛡️ 5 Misses • 🦸 5 Assists</span>
+                    <span class="mission-best" id="best-master">BEST: --:--</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             VICTORY SCREEN (COLLECTOR'S COMIC EDITION + FUTURE HERO HOOK)
+             ============================================================ -->
+        <div id="win-screen" class="overlay">
+            <div class="win-sunburst"></div>
+
+            <div class="result-card win-collector-card">
+                <!-- Left: Graded Collector's Comic Cover Slab + Foil Shine + Ink Stamp -->
+                <div class="collector-showcase">
+                    <div class="collector-slab">
+                        <div class="slab-grade-bar">
+                            <span class="slab-grade-score grade-mint" id="win-grade-score">10.0</span>
+                            <div class="slab-grade-meta">
+                                <span class="slab-grade-label" id="win-grade-label">GEM MINT</span>
+                                <span class="slab-issue-tag" id="win-issue-tag">AVENGERS #01</span>
+                            </div>
+                        </div>
+
+                        <div class="collector-cover-frame">
+                            <div class="cover-fallback" id="win-cover-fallback"
+                                 style="--c-primary:#e62429; --c-secondary:#1a73e8; --c-accent:#ffd700;">
+                                <div class="cover-top-bar">
+                                    <span>MARVEL</span>
+                                    <span class="issue-num" id="win-fallback-issue">#01</span>
+                                </div>
+                                <div class="cover-emblem-wrap">
+                                    <div class="cover-emblem" id="win-fallback-emblem">A</div>
+                                </div>
+                                <div class="cover-footer-bar" id="win-fallback-label">AVENGERS</div>
+                            </div>
+                            <img id="win-cover-img" class="cover-img" src="" alt="Unlocked Comic Cover">
+                            <div class="foil-shine"></div>
+                        </div>
+
+                        <div class="comic-ink-stamp" id="win-ink-stamp">MISSION CLEARED!</div>
+                    </div>
+                </div>
+
+                <!-- Right: Mission Report, Ink SVG Stars, Future Hero Quote Slot & Actions -->
+                <div class="collector-details">
+                    <div class="record-badge" id="record-badge">NEW FASTEST MISSION RECORD!</div>
+                    <h2 class="win-title">MISSION COMPLETE!</h2>
+                    <div class="win-sub" id="win-mission-label">AVENGER • ALL 8 PAIRS MATCHED</div>
+
+                    <div class="stars-svg-row" id="stars-earned" aria-label="Mission Star Rating"></div>
+
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-label">FINAL SCORE</div>
+                            <div class="stat-val" id="win-score" style="color:#60a5fa;">0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">TIME &amp; BEST</div>
+                            <div class="stat-val" id="win-time" style="color:#00e676;">00:00</div>
+                            <div class="stat-sub-val" id="win-best">BEST: 00:00</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">MAX COMBO</div>
+                            <div class="stat-val" id="win-combo" style="color:#ffd700;">0x</div>
+                        </div>
+                    </div>
+
+                    <div class="win-extra-meta" id="win-extra-meta">MOVES: 0 • COLLECTOR'S ISSUE UNLOCKED</div>
+
+                    <!-- Optional Hero Spotlight Quote (Auto-activates when HERO_VICTORY_CONFIG.enableHeroQuote = true) -->
+                    <div class="hero-win-quote" id="hero-win-bubble">
+                        <span class="hero-speaker" id="hero-win-speaker">IRON MAN:</span>
+                        <span id="hero-win-quote-text">"Genius-level math!"</span>
+                    </div>
+
+                    <div class="end-actions">
+                        <button class="menu-btn btn-next-mission" id="btn-next-mission" onclick="startNextMission()">NEXT: MASTER ▶</button>
+                        <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             5-VILLAIN TAKEOVER DEFEAT SCREEN
+             ============================================================ -->
+        <div id="lose-screen" class="overlay">
+            <div class="result-card lose-card">
+                <h2 class="lose-title">VILLAIN TAKEOVER!</h2>
+
+                <div id="villain-frame">
+                    <img id="villain-img" src="" alt="Marvel Villain">
+                    <span id="villain-fallback-icon">😈</span>
+                </div>
+
+                <div id="villain-name">THANOS</div>
+                <div class="comic-bubble" id="villain-quote">"Dread it. Run from it. Multiplication arrives all the same!"</div>
+                <div id="lose-stats">PAIRS CLEARED: 0/8 • SCORE: 0</div>
+                <div id="lose-sub-tip">Too many misses in a row drained your shields! Recharge and strike back!</div>
+
+                <div class="end-actions">
+                    <button class="menu-btn btn-next-mission" onclick="startGame(currentMission)">TRY AGAIN ↺</button>
+                    <button class="menu-btn btn-secondary" onclick="resetToStart()">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================
+           1. CONFIGURABLE 5-VILLAIN ROSTER
+           All 5 villains share the uniform 210x210 square box (--villain-box-size).
+           Crop your villain images to 1:1 square (e.g., 500x500) for the cleanest fit,
+           and tweak fit ('cover'|'contain'), scale, posX, or posY anytime.
+           ============================================================ */
+        const VILLAINS = [
+            {
+                name: 'LOKI',
+                emoji: '🐍',
+                imgCandidates: ['Loki.jpg', 'loki.jpg', 'Loki.png', 'loki.png', 'Loki.jpeg', 'loki.jpeg', 'Loki.webp'],
+                audioCandidates: ['loki_lose.mp3', 'Loki_lose.mp3', 'Loki.mp3', 'loki.mp3'],
+                quote: '"Kneel before the God of Mischief! Your times tables are no match for me!"',
+                fit: 'cover',
+                scale: 1.0,
+                posX: '50%',
+                posY: '50%'
+            },
+            {
+                name: 'THANOS',
+                emoji: '🧤',
+                imgCandidates: ['Thanos.jpg', 'thanos.jpg', 'Thanos.png', 'thanos.png', 'Thanos.jpeg', 'thanos.jpeg', 'Thanos.webp'],
+                audioCandidates: ['thanos_lose.mp3', 'Thanos_lose.mp3', 'Thanos.mp3', 'thanos.mp3'],
+                quote: '"Dread it. Run from it. Multiplication arrives all the same!"',
+                fit: 'cover',
+                scale: 1.0,
+                posX: '50%',
+                posY: '50%'
+            },
+            {
+                name: 'ULTRON',
+                emoji: '🤖',
+                imgCandidates: ['Ultron.png', 'ultron.png', 'Ultron.jpg', 'ultron.jpg', 'Ultron.jpeg', 'ultron.jpeg', 'Ultron.webp'],
+                audioCandidates: ['ultron_lose.mp3', 'Ultron_lose.mp3', 'Ultron.mp3', 'ultron.mp3'],
+                quote: '"There are no strings on me... and no matches on your board!"',
+                fit: 'cover',
+                scale: 1.0,
+                posX: '50%',
+                posY: '50%'
+            },
+            {
+                name: 'VENOM',
+                emoji: '🕷️',
+                imgCandidates: ['Venom.jpg', 'venom.jpg', 'Venom.png', 'venom.png', 'Venom.jpeg', 'venom.jpeg', 'Venom.webp'],
+                audioCandidates: ['venom_lose.mp3', 'Venom_lose.mp3', 'Venom.mp3', 'venom.mp3'],
+                quote: '"WE are Venom! And WE just devoured your winning streak!"',
+                fit: 'cover',
+                scale: 1.0,
+                posX: '50%',
+                posY: '50%'
+            },
+            {
+                name: 'DOCTOR DOOM',
+                emoji: '🛡️',
+                imgCandidates: [
+                    'DoctorDoom.jpg', 'DoctorDoom.png', 'Doom.jpg', 'Doom.png',
+                    'DrDoom.jpg', 'DrDoom.png', 'dr_doom.jpg', 'dr_doom.png',
+                    'doctor_doom.jpg', 'doctor_doom.png', 'doom.jpg', 'doom.png',
+                    'Doctor_Doom.jpg', 'Doctor_Doom.png'
+                ],
+                audioCandidates: ['doom_lose.mp3', 'Doom_lose.mp3', 'DoctorDoom_lose.mp3', 'dr_doom_lose.mp3', 'doom.mp3', 'Doom.mp3'],
+                quote: '"Fools! None can rival the mathematical genius of DOOM!"',
+                fit: 'cover',
+                scale: 1.0,
+                posX: '50%',
+                posY: '50%'
+            }
+        ];
+
+        /* ============================================================
+           2. COMIC BOOK COVER CARD BACKS (.jpg -> .png -> CSS Fallback)
+           ============================================================ */
+        const COMIC_COVERS = [
+            { id: 'avengers',  label: 'Avengers',   img: 'cover_avengers.jpg',  fallbackImg: 'cover_avengers.png',  primary: '#e62429', secondary: '#1a73e8', accent: '#ffd700', emblem: '🅰️', issue: '#01' },
+            { id: 'spiderman', label: 'Spider-Man', img: 'cover_spiderman.jpg', fallbackImg: 'cover_spiderman.png', primary: '#dc2626', secondary: '#1a73e8', accent: '#ffffff', emblem: '🕷️', issue: '#02' },
+            { id: 'ironman',   label: 'Iron Man',   img: 'cover_ironman.jpg',   fallbackImg: 'cover_ironman.png',   primary: '#b91c1c', secondary: '#7f1d1d', accent: '#ffd700', emblem: '⚡', issue: '#03' },
+            { id: 'cap',       label: 'Cap',        img: 'cover_cap.jpg',       fallbackImg: 'cover_cap.png',       primary: '#1a73e8', secondary: '#e62429', accent: '#f8fafc', emblem: '🛡️', issue: '#04' },
+            { id: 'hulk',      label: 'Hulk',       img: 'cover_hulk.jpg',      fallbackImg: 'cover_hulk.png',      primary: '#00a854', secondary: '#581c87', accent: '#86efac', emblem: '💪', issue: '#05' },
+            { id: 'thor',      label: 'Thor',       img: 'cover_thor.jpg',      fallbackImg: 'cover_thor.png',      primary: '#991b1b', secondary: '#1e3a8a', accent: '#e2e8f0', emblem: '🔨', issue: '#06' }
+        ];
+
+        /* ============================================================
+           2B. FUTURE OPTION #1 MIX-IN: HERO VICTORY SPOTLIGHT & VOICE
+           Right now the win screen showcases the Collector's Comic Cover
+           (Option #2). Whenever you're ready to mix in or swap to Hero
+           Spotlights + Voice Lines (Option #1):
+           1. Set enableHeroQuote: true to show the comic quote bubble.
+           2. Set useHeroPortraitInsteadOfCover: true if you add custom
+              hero portrait images inside portraitCandidates.
+           3. Drop hero voice .mp3 filenames into audioCandidates.
+           ============================================================ */
+        const HERO_VICTORY_CONFIG = {
+            enableHeroQuote: true,
+            useHeroPortraitInsteadOfCover: false,
+            heroes: {
+                avengers: {
+                    name: 'THE AVENGERS',
+                    quote: '"Earth\'s Mightiest Mathematicians! Mission accomplished!"',
+                    portraitCandidates: [],
+                    audioCandidates: ['avengers_win.mp3', 'Avengers_win.mp3', 'avengers.mp3']
+                },
+                spiderman: {
+                    name: 'SPIDER-MAN',
+                    quote: '"With great times tables comes great responsibility!"',
+                    portraitCandidates: [],
+                    audioCandidates: ['spiderman_win.mp3', 'Spiderman_win.mp3', 'Spider-Man_win.mp3', 'spiderman.mp3']
+                },
+                ironman: {
+                    name: 'IRON MAN',
+                    quote: '"Not bad, kid. Genius-level multiplication right there!"',
+                    portraitCandidates: [],
+                    audioCandidates: ['ironman_win.mp3', 'Ironman_win.mp3', 'IronMan_win.mp3', 'ironman.mp3']
+                },
+                cap: {
+                    name: 'CAPTAIN AMERICA',
+                    quote: '"Outstanding work, soldier! You never gave up."',
+                    portraitCandidates: [],
+                    audioCandidates: ['cap_win.mp3', 'Cap_win.mp3', 'captain_america_win.mp3', 'cap.mp3']
+                },
+                hulk: {
+                    name: 'HULK',
+                    quote: '"HULK SMASH TIMES TABLES! STRONGEST MATH THERE IS!"',
+                    portraitCandidates: [],
+                    audioCandidates: ['hulk_win.mp3', 'Hulk_win.mp3', 'hulk.mp3']
+                },
+                thor: {
+                    name: 'THOR',
+                    quote: '"By Odin\'s beard! A truly worthy victory!"',
+                    portraitCandidates: [],
+                    audioCandidates: ['thor_win.mp3', 'Thor_win.mp3', 'thor.mp3']
+                }
+            }
+        };
+
+        /* ============================================================
+           3. DIFFICULTY TIERS & SCALED LIMITS
+           ============================================================ */
+        const MISSIONS = {
+            recruit: { label: 'RECRUIT', pairs: 6,  gridClass: 'grid-recruit', maxMisses: 3, maxAssists: 3, previewSec: 5,  bestKey: 'marvelMemoryBestRecruit' },
+            avenger: { label: 'AVENGER', pairs: 8,  gridClass: 'grid-avenger', maxMisses: 4, maxAssists: 4, previewSec: 10, bestKey: 'marvelMemoryBestAvenger' },
+            master:  { label: 'MASTER',  pairs: 10, gridClass: 'grid-master',  maxMisses: 5, maxAssists: 5, previewSec: 15, bestKey: 'marvelMemoryBestMaster'  }
+        };
+        const HIGH_SCORE_KEY = 'marvelMemoryHighScore';
+
+        /* ============================================================
+           4. GAME STATE
+           ============================================================ */
+        let selectedCoverMode = 'random';
+        let activeCover = COMIC_COVERS[0];
+        let currentMission = 'avenger';
+
+        let deck = [];
+        let flippedIndices = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let consecutiveMisses = 0;
+        let assistsLeft = 4;
+        let lastVillainIndex = -1;
+
+        let isPreviewing = false;
+        let previewRemaining = 0;
+        let previewInterval = null;
+        let inputLocked = false;
+        let isMuted = false;
+        let sessionId = 0;
+
+        let elapsedSeconds = 0;
+        let timerInterval = null;
+        let particleTimeouts = [];
+        let activeVillainAudio = null;
+        let themeDuckTimer = null;
+        let audioCtx = null;
+
+        const THEME_BASE_VOLUME = 0.22;
+
+        function initApp() {
+            setupAudioVolumes();
+            renderCoverPicker();
+            refreshBestTimesUI();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
+        /* Keyboard shortcuts: Space/Enter skips memorize preview; 'A' triggers Avengers Assist */
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-screen').style.display !== 'flex') return;
+            if (isPreviewing && (e.key === ' ' || e.key === 'Enter')) {
+                e.preventDefault();
+                finishMemorizePreview(sessionId);
+                return;
+            }
+            if (!isPreviewing && (e.key === 'a' || e.key === 'A')) {
+                useAssist();
+            }
+        });
+
+        /* ============================================================
+           5. FAULT-TOLERANT AUDIO ENGINE + DURATION SYNC
+           ============================================================ */
+        const STATIC_AUDIO_IDS = [
+            'audio-theme', 'audio-flip', 'audio-match',
+            'audio-miss', 'audio-victory', 'audio-assist', 'audio-villain', 'audio-hero-win'
+        ];
+
+        function setupAudioVolumes() {
+            const vols = {
+                'audio-theme': THEME_BASE_VOLUME,
+                'audio-flip': 0.55,
+                'audio-match': 0.65,
+                'audio-miss': 0.5,
+                'audio-victory': 0.65,
+                'audio-assist': 0.75,
+                'audio-villain': 0.8,
+                'audio-hero-win': 0.85
+            };
+            Object.entries(vols).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (el) el.volume = v;
+            });
+        }
+
+        function ensureThemePlaying() {
+            if (isMuted) return;
+            const theme = document.getElementById('audio-theme');
+            if (!theme) return;
+            theme.volume = THEME_BASE_VOLUME;
+            if (theme.paused) {
+                try {
+                    const p = theme.play();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                } catch (e) {}
+            }
+        }
+
+        /* Gently lowers theme volume while a victory stamp/voice plays, then restores it */
+        function duckThemeMusic(durationMs = 2000) {
+            const theme = document.getElementById('audio-theme');
+            if (!theme) return;
+            if (themeDuckTimer) {
+                clearTimeout(themeDuckTimer);
+                themeDuckTimer = null;
+            }
+            theme.volume = 0.09;
+            themeDuckTimer = setTimeout(() => {
+                theme.volume = THEME_BASE_VOLUME;
+                themeDuckTimer = null;
+            }, durationMs);
+        }
+
+        function restoreThemeVolume() {
+            if (themeDuckTimer) {
+                clearTimeout(themeDuckTimer);
+                themeDuckTimer = null;
+            }
+            const theme = document.getElementById('audio-theme');
+            if (theme) theme.volume = THEME_BASE_VOLUME;
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            STATIC_AUDIO_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.muted = isMuted;
+            });
+            const icon = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-btn-start').innerText = icon;
+            document.getElementById('mute-btn-hud').innerText = icon;
+        }
+
+        function getAudioDurationMs(audioId, fallbackMs) {
+            const el = document.getElementById(audioId);
+            if (el && isFinite(el.duration) && el.duration > 0.25) {
+                return Math.round(el.duration * 1000);
+            }
+            return fallbackMs;
+        }
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playSynth(type) {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+
+            const tone = (startFreq, endFreq, dur, wave = 'triangle', vol = 0.14, delay = 0) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = wave;
+                osc.frequency.setValueAtTime(startFreq, now + delay);
+                if (endFreq !== startFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + delay + dur);
+                }
+                gain.gain.setValueAtTime(vol, now + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + delay);
+                osc.stop(now + delay + dur + 0.02);
+            };
+
+            if (type === 'flip') {
+                tone(320, 620, 0.08, 'triangle', 0.11);
+            } else if (type === 'match') {
+                tone(440, 880, 0.14, 'square', 0.09, 0);
+                tone(660, 1046, 0.22, 'triangle', 0.13, 0.09);
+            } else if (type === 'miss') {
+                tone(220, 130, 0.2, 'sawtooth', 0.09);
+            } else if (type === 'assist') {
+                tone(392, 392, 0.16, 'sawtooth', 0.09, 0);
+                tone(523, 523, 0.18, 'sawtooth', 0.1, 0.18);
+                tone(659, 784, 0.35, 'triangle', 0.14, 0.38);
+                tone(1046, 1046, 0.45, 'triangle', 0.15, 0.72);
+            } else if (type === 'victory') {
+                tone(523, 523, 0.12, 'triangle', 0.13, 0);
+                tone(659, 659, 0.12, 'triangle', 0.13, 0.12);
+                tone(784, 784, 0.12, 'triangle', 0.13, 0.24);
+                tone(1046, 1046, 0.4, 'triangle', 0.16, 0.36);
+            } else if (type === 'stamp') {
+                tone(150, 52, 0.16, 'triangle', 0.22, 0.26);
+                tone(523, 784, 0.18, 'triangle', 0.11, 0.32);
+                tone(1046, 1046, 0.32, 'triangle', 0.12, 0.44);
+            } else if (type === 'defeat') {
+                tone(260, 190, 0.22, 'sawtooth', 0.1, 0);
+                tone(185, 110, 0.42, 'sawtooth', 0.12, 0.22);
+            }
+        }
+
+        function playAudio(id, synthFallback) {
+            if (isMuted) return;
+            const el = document.getElementById(id);
+            if (el) {
+                try {
+                    el.currentTime = 0;
+                    const p = el.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => { if (synthFallback) playSynth(synthFallback); });
+                    }
+                    return;
+                } catch (e) {}
+            }
+            if (synthFallback) playSynth(synthFallback);
+        }
+
+        function playVillainVoice(audioCandidates) {
+            stopVillainAudio();
+            if (isMuted) return;
+            const mySession = sessionId;
+            const audioEl = document.getElementById('audio-villain');
+            if (!audioEl || !Array.isArray(audioCandidates) || audioCandidates.length === 0) {
+                playSynth('defeat');
+                return;
+            }
+
+            let idx = 0;
+            const tryNext = () => {
+                if (mySession !== sessionId) return;
+                if (idx >= audioCandidates.length) {
+                    audioEl.onerror = null;
+                    playSynth('defeat');
+                    return;
+                }
+                const src = audioCandidates[idx++];
+                let failedOnce = false;
+                const handleFail = () => {
+                    if (failedOnce || mySession !== sessionId) return;
+                    failedOnce = true;
+                    tryNext();
+                };
+
+                try {
+                    audioEl.onerror = handleFail;
+                    audioEl.src = src;
+                    audioEl.muted = isMuted;
+                    const p = audioEl.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => handleFail());
+                    }
+                } catch (e) {
+                    handleFail();
+                }
+            };
+            tryNext();
+        }
+
+        function stopVillainAudio() {
+            const audioEl = document.getElementById('audio-villain');
+            if (audioEl) {
+                audioEl.onerror = null;
+                try {
+                    audioEl.pause();
+                    audioEl.currentTime = 0;
+                } catch (e) {}
+            }
+        }
+
+        function playHeroVictoryVoice(audioCandidates, onAllFailed) {
+            stopHeroVictoryAudio();
+            if (isMuted) return;
+            const mySession = sessionId;
+            const audioEl = document.getElementById('audio-hero-win');
+            if (!audioEl || !Array.isArray(audioCandidates) || audioCandidates.length === 0) {
+                if (onAllFailed) onAllFailed();
+                return;
+            }
+
+            let idx = 0;
+            const tryNext = () => {
+                if (mySession !== sessionId) return;
+                if (idx >= audioCandidates.length) {
+                    audioEl.onerror = null;
+                    audioEl.onplaying = null;
+                    if (onAllFailed) onAllFailed();
+                    return;
+                }
+                const src = audioCandidates[idx++];
+                let failedOnce = false;
+                const handleFail = () => {
+                    if (failedOnce || mySession !== sessionId) return;
+                    failedOnce = true;
+                    tryNext();
+                };
+
+                try {
+                    audioEl.onerror = handleFail;
+                    audioEl.onplaying = () => {
+                        if (mySession !== sessionId) return;
+                        const clipMs = (isFinite(audioEl.duration) && audioEl.duration > 0)
+                            ? Math.round(audioEl.duration * 1000) + 350
+                            : 4500;
+                        duckThemeMusic(clipMs);
+                    };
+                    audioEl.onended = () => restoreThemeVolume();
+                    audioEl.src = src;
+                    audioEl.muted = isMuted;
+                    const p = audioEl.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => handleFail());
+                    }
+                } catch (e) {
+                    handleFail();
+                }
+            };
+            tryNext();
+        }
+
+        function stopHeroVictoryAudio() {
+            const audioEl = document.getElementById('audio-hero-win');
+            if (audioEl) {
+                audioEl.onerror = null;
+                audioEl.onplaying = null;
+                audioEl.onended = null;
+                try {
+                    audioEl.pause();
+                    audioEl.currentTime = 0;
+                } catch (e) {}
+            }
+        }
+
+        function stopAudio(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            try {
+                el.pause();
+                el.currentTime = 0;
+            } catch (e) {}
+        }
+
+        function stopAllSFX() {
+            STATIC_AUDIO_IDS.forEach(id => {
+                if (id !== 'audio-theme') stopAudio(id);
+            });
+            stopVillainAudio();
+            stopHeroVictoryAudio();
+        }
+
+        /* ============================================================
+           6. HELPERS, TIMER & 2:3 PORTRAIT COVER PICKER
+           ============================================================ */
+        function formatTime(totalSec) {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function shuffle(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function refreshBestTimesUI() {
+            Object.keys(MISSIONS).forEach(key => {
+                const saved = parseInt(localStorage.getItem(MISSIONS[key].bestKey), 10);
+                const el = document.getElementById('best-' + key);
+                if (el) {
+                    el.innerText = !isNaN(saved) ? `BEST: ${formatTime(saved)}` : 'BEST: --:--';
+                }
+            });
+        }
+
+        function handleCoverImgError(imgEl, fallbackSrc) {
+            if (!imgEl.dataset.triedFallback && fallbackSrc) {
+                imgEl.dataset.triedFallback = '1';
+                imgEl.src = fallbackSrc;
+            } else {
+                imgEl.style.display = 'none';
+            }
+        }
+
+        function renderCoverPicker() {
+            const container = document.getElementById('cover-picker');
+            container.innerHTML = '';
+
+            // RANDOM option in matching 48x72 portrait thumbnail
+            const randBtn = document.createElement('button');
+            randBtn.type = 'button';
+            randBtn.className = 'cover-thumb-btn' + (selectedCoverMode === 'random' ? ' selected' : '');
+            randBtn.innerHTML = `
+                <div class="thumb-frame">
+                    <div class="thumb-fallback" style="--c-primary:#1e293b; --c-secondary:#0f172a;">🎲</div>
+                </div>
+                <span class="thumb-label">RANDOM</span>
+            `;
+            randBtn.onclick = () => {
+                selectedCoverMode = 'random';
+                renderCoverPicker();
+            };
+            container.appendChild(randBtn);
+
+            // 6 full uncropped 2:3 portrait comic cover buttons
+            COMIC_COVERS.forEach(cover => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'cover-thumb-btn' + (selectedCoverMode === cover.id ? ' selected' : '');
+                btn.innerHTML = `
+                    <div class="thumb-frame">
+                        <div class="thumb-fallback" style="--c-primary:${cover.primary}; --c-secondary:${cover.secondary};">${cover.emblem}</div>
+                        <img class="thumb-img" src="${cover.img}" alt="${cover.label}"
+                             onerror="handleCoverImgError(this, '${cover.fallbackImg}')">
+                    </div>
+                    <span class="thumb-label">${cover.label.toUpperCase()}</span>
+                `;
+                btn.onclick = () => {
+                    selectedCoverMode = cover.id;
+                    renderCoverPicker();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function pickActiveCover() {
+            if (selectedCoverMode === 'random') {
+                activeCover = COMIC_COVERS[Math.floor(Math.random() * COMIC_COVERS.length)];
+            } else {
+                activeCover = COMIC_COVERS.find(c => c.id === selectedCoverMode) || COMIC_COVERS[0];
+            }
+        }
+
+        function startTimer() {
+            stopTimer();
+            const timerEl = document.getElementById('timer-display');
+            timerEl.classList.remove('is-preview');
+            timerEl.innerText = '⏱ 00:00';
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                timerEl.innerText = '⏱ ' + formatTime(elapsedSeconds);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function stopPreviewCountdown() {
+            if (previewInterval) {
+                clearInterval(previewInterval);
+                previewInterval = null;
+            }
+            const track = document.getElementById('preview-bar-track');
+            const fill = document.getElementById('preview-bar-fill');
+            if (track) track.style.display = 'none';
+            if (fill) {
+                fill.style.transition = 'none';
+                fill.style.width = '100%';
+            }
+            const timerEl = document.getElementById('timer-display');
+            if (timerEl) timerEl.classList.remove('is-preview');
+        }
+
+        function clearParticles() {
+            particleTimeouts.forEach(t => clearTimeout(t));
+            particleTimeouts = [];
+            document.querySelectorAll('.comic-confetti, .hero-particle').forEach(el => el.remove());
+        }
+
+        function clearFXLayer() {
+            document.getElementById('fx-layer').innerHTML = '';
+        }
+
+        /* ============================================================
+           7. 0–12 DECK GENERATOR (100% RANDOMIZED + SHARED PRODUCTS)
+           ============================================================ */
+        function generateDeck(missionKey) {
+            const pairCount = MISSIONS[missionKey].pairs;
+            const chosenFacts = [];
+            const usedKeys = new Set();
+
+            const addFact = (a, b) => {
+                const lo = Math.min(a, b);
+                const hi = Math.max(a, b);
+                const key = `${lo}x${hi}`;
+                if (usedKeys.has(key) || chosenFacts.length >= pairCount) return false;
+                usedKeys.add(key);
+                const swap = Math.random() < 0.5;
+                chosenFacts.push({
+                    a: swap ? hi : lo,
+                    b: swap ? lo : hi,
+                    product: lo * hi
+                });
+                return true;
+            };
+
+            const zeroA = Math.floor(Math.random() * 6) + 1;
+            const zeroB = Math.floor(Math.random() * 6) + 7;
+            const sharedGroups = [
+                [[2, 6], [3, 4]],        // 12
+                [[3, 8], [4, 6]],        // 24
+                [[2, 12], [4, 6]],       // 24
+                [[4, 9], [6, 6]],        // 36
+                [[3, 12], [6, 6]],       // 36
+                [[2, 9], [3, 6]],        // 18
+                [[4, 12], [6, 8]],       // 48
+                [[0, zeroA], [0, zeroB]] // 0
+            ];
+
+            const groupCount = missionKey === 'recruit' ? 1 : (missionKey === 'avenger' ? 2 : 3);
+            shuffle(sharedGroups).slice(0, groupCount).forEach(group => {
+                group.forEach(([x, y]) => addFact(x, y));
+            });
+
+            if (!chosenFacts.some(f => f.a === 12 || f.b === 12)) {
+                addFact(12, Math.floor(Math.random() * 11) + 2);
+            }
+
+            const pool = [];
+            for (let a = 0; a <= 12; a++) {
+                for (let b = a; b <= 12; b++) {
+                    pool.push([a, b]);
+                }
+            }
+            for (const [a, b] of shuffle(pool)) {
+                if (chosenFacts.length >= pairCount) break;
+                addFact(a, b);
+            }
+
+            const cards = [];
+            chosenFacts.forEach((f, idx) => {
+                cards.push({
+                    uid: `expr-${idx}`,
+                    type: 'expression',
+                    a: f.a,
+                    b: f.b,
+                    product: f.product,
+                    matched: false
+                });
+                cards.push({
+                    uid: `prod-${idx}`,
+                    type: 'product',
+                    product: f.product,
+                    matched: false
+                });
+            });
+
+            return shuffle(cards);
+        }
+
+        /* ============================================================
+           8. START / MEMORIZE COUNTDOWN / RESET / RENDER BOARD & HUD
+           ============================================================ */
+        function startGame(missionKey) {
+            sessionId++;
+            const mySession = sessionId;
+            currentMission = missionKey;
+            const tier = MISSIONS[missionKey];
+            pickActiveCover();
+
+            matchedPairs = 0;
+            moves = 0;
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            consecutiveMisses = 0;
+            assistsLeft = tier.maxAssists;
+            flippedIndices = [];
+            elapsedSeconds = 0;
+            inputLocked = true;
+            isPreviewing = true;
+
+            stopTimer();
+            stopPreviewCountdown();
+            clearParticles();
+            clearFXLayer();
+            stopAllSFX();
+
+            document.getElementById('game-wrapper').classList.remove('defeat-filter');
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+
+            document.getElementById('hud-mission').innerText = tier.label;
+            buildHUDPips(tier);
+
+            deck = generateDeck(missionKey);
+            renderBoard(true);
+            restoreThemeVolume();
+            ensureThemePlaying();
+            beginMemorizePreview(tier.previewSec, mySession);
+        }
+
+        function beginMemorizePreview(totalSeconds, mySession) {
+            isPreviewing = true;
+            inputLocked = true;
+            previewRemaining = totalSeconds;
+
+            const timerEl = document.getElementById('timer-display');
+            const track = document.getElementById('preview-bar-track');
+            const fill = document.getElementById('preview-bar-fill');
+
+            timerEl.classList.add('is-preview');
+            timerEl.innerText = `👀 ${formatTime(previewRemaining)}`;
+            setFeedback(
+                `👀 MEMORIZE THE BOARD! Cards flip in ${previewRemaining}s — study the facts & products!`,
+                'fb-preview'
+            );
+            updateHUD();
+
+            // Smoothly shrink the slim top progress bar across totalSeconds
+            track.style.display = 'block';
+            fill.style.transition = 'none';
+            fill.style.width = '100%';
+            void fill.offsetWidth;
+            fill.style.transition = `width ${totalSeconds}s linear`;
+            fill.style.width = '0%';
+
+            previewInterval = setInterval(() => {
+                if (mySession !== sessionId || !isPreviewing) {
+                    stopPreviewCountdown();
+                    return;
+                }
+                previewRemaining--;
+                if (previewRemaining > 0) {
+                    timerEl.innerText = `👀 ${formatTime(previewRemaining)}`;
+                    setFeedback(
+                        `👀 MEMORIZE THE BOARD! Cards flip in ${previewRemaining}s — study the facts & products!`,
+                        'fb-preview'
+                    );
+                } else {
+                    finishMemorizePreview(mySession);
+                }
+            }, 1000);
+        }
+
+        function finishMemorizePreview(mySession) {
+            if (!isPreviewing || mySession !== sessionId) return;
+            isPreviewing = false;
+            stopPreviewCountdown();
+
+            // Flip all cards face-down simultaneously
+            playAudio('audio-flip', 'flip');
+            const grid = document.getElementById('card-grid');
+            Array.from(grid.children).forEach(slot => {
+                slot.classList.remove('is-flipped');
+            });
+
+            // Quick comic "GO!" callout
+            const fxLayer = document.getElementById('fx-layer');
+            const arenaRect = document.getElementById('arena').getBoundingClientRect();
+            const goShout = document.createElement('div');
+            goShout.className = 'fx-shout';
+            goShout.innerText = 'GO!';
+            goShout.style.left = `${arenaRect.width / 2}px`;
+            goShout.style.top = `${arenaRect.height / 2}px`;
+            goShout.style.background = 'linear-gradient(90deg, #00c853, #00e676)';
+            goShout.style.color = '#090b16';
+            goShout.style.setProperty('--fx-dur', '700ms');
+            fxLayer.appendChild(goShout);
+            setTimeout(() => goShout.remove(), 740);
+
+            setFeedback(`Deck Equipped: ${activeCover.label} ${activeCover.issue} — Match 1 red FACT with 1 blue PRODUCT!`, '');
+            startTimer();
+
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                inputLocked = false;
+                updateHUD();
+            }, 380);
+        }
+
+        function handleRightActionBtn() {
+            if (isPreviewing) {
+                finishMemorizePreview(sessionId);
+            } else {
+                useAssist();
+            }
+        }
+
+        function buildHUDPips(tier) {
+            const pairPips = document.getElementById('pair-pips');
+            pairPips.innerHTML = '';
+            for (let i = 0; i < tier.pairs; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'pair-pip';
+                pairPips.appendChild(dot);
+            }
+
+            const shieldsBox = document.getElementById('shields-display');
+            shieldsBox.innerHTML = '';
+            for (let i = 0; i < tier.maxMisses; i++) {
+                const s = document.createElement('span');
+                s.className = 'shield-pip';
+                s.innerText = '🛡️';
+                shieldsBox.appendChild(s);
+            }
+        }
+
+        function startNextMission() {
+            if (currentMission === 'recruit') startGame('avenger');
+            else if (currentMission === 'avenger') startGame('master');
+            else startGame('master');
+        }
+
+        function resetToStart() {
+            sessionId++;
+            isPreviewing = false;
+            inputLocked = false;
+            stopTimer();
+            stopPreviewCountdown();
+            clearParticles();
+            clearFXLayer();
+            stopAllSFX();
+            restoreThemeVolume();
+            stopAudio('audio-theme');
+
+            document.getElementById('game-wrapper').classList.remove('defeat-filter');
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('lose-screen').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+            refreshBestTimesUI();
+        }
+
+        function updateHUD() {
+            const tier = MISSIONS[currentMission];
+            document.getElementById('hud-pairs').innerText = `PAIRS ${matchedPairs}/${tier.pairs}`;
+            document.getElementById('hud-score').innerText = score.toLocaleString('en-US');
+
+            document.querySelectorAll('#pair-pips .pair-pip').forEach((pip, idx) => {
+                pip.classList.toggle('cleared', idx < matchedPairs);
+            });
+
+            const comboBadge = document.getElementById('combo-badge');
+            if (combo >= 2) {
+                comboBadge.innerText = `${combo}x COMBO!`;
+                comboBadge.classList.add('active');
+            } else {
+                comboBadge.classList.remove('active');
+            }
+
+            const remainingShields = Math.max(0, tier.maxMisses - consecutiveMisses);
+            document.querySelectorAll('#shields-display .shield-pip').forEach((el, idx) => {
+                el.classList.toggle('lost', idx >= remainingShields);
+            });
+
+            const assistBtn = document.getElementById('assist-btn');
+            if (isPreviewing) {
+                assistBtn.className = 'ctrl-btn btn-start-now';
+                assistBtn.innerText = '⚡ START NOW';
+                assistBtn.disabled = false;
+            } else {
+                assistBtn.className = 'ctrl-btn btn-assist';
+                assistBtn.innerText = `🦸 ASSIST (${assistsLeft})`;
+                assistBtn.disabled = (assistsLeft <= 0 || inputLocked || matchedPairs >= tier.pairs);
+            }
+        }
+
+        function setFeedback(text, styleClass) {
+            const bar = document.getElementById('feedback-bar');
+            bar.className = styleClass || '';
+            bar.innerText = text;
+        }
+
+        function buildFrontHTML(card) {
+            if (card.type === 'expression') {
+                const subPill = (card.a !== card.b)
+                    ? `<div class="expr-alt-badge">or ${card.b} × ${card.a}</div>`
+                    : `<div class="expr-square-badge">SQUARE FACT</div>`;
+                return `
+                    <div class="front-badge badge-expr">FACT</div>
+                    <div class="expr-center">
+                        <div class="expr-primary">${card.a} × ${card.b}</div>
+                        ${subPill}
+                    </div>
+                    <div class="front-footer-tag">MULTIPLY</div>
+                `;
+            }
+            return `
+                <div class="front-badge badge-product">PRODUCT</div>
+                <div class="expr-center">
+                    <div class="product-value">${card.product}</div>
+                </div>
+                <div class="product-answer-tag">ANSWER</div>
+            `;
+        }
+
+        function renderBoard(startFaceUp = false) {
+            const grid = document.getElementById('card-grid');
+            grid.className = MISSIONS[currentMission].gridClass;
+            grid.innerHTML = '';
+
+            deck.forEach((card, idx) => {
+                const slot = document.createElement('div');
+                slot.className = startFaceUp ? 'card-slot is-flipped' : 'card-slot';
+                slot.dataset.index = String(idx);
+
+                const cueClass = card.type === 'expression' ? 'cue-expression' : 'cue-product';
+
+                slot.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-back ${cueClass}">
+                            <div class="cover-fallback"
+                                 style="--c-primary:${activeCover.primary}; --c-secondary:${activeCover.secondary}; --c-accent:${activeCover.accent};">
+                                <div class="cover-top-bar">
+                                    <span>MARVEL</span>
+                                    <span class="issue-num">${activeCover.issue}</span>
+                                </div>
+                                <div class="cover-emblem-wrap">
+                                    <div class="cover-emblem">${activeCover.emblem}</div>
+                                </div>
+                                <div class="cover-footer-bar">${activeCover.label.toUpperCase()}</div>
+                            </div>
+                            <img class="cover-img" src="${activeCover.img}" alt="${activeCover.label} cover"
+                                 onerror="handleCoverImgError(this, '${activeCover.fallbackImg}')">
+                        </div>
+                        <div class="card-face card-front type-${card.type}">
+                            ${buildFrontHTML(card)}
+                        </div>
+                    </div>
+                `;
+
+                slot.addEventListener('click', () => handleCardClick(idx));
+                grid.appendChild(slot);
+            });
+        }
+
+        /* ============================================================
+           9. NORMAL MATCHING & AUDIO-SYNCED COLLISION (marvel_match.mp3)
+           ============================================================ */
+        function handleCardClick(index) {
+            if (inputLocked || isPreviewing) return;
+            const card = deck[index];
+            if (!card || card.matched) return;
+            if (flippedIndices.includes(index)) return;
+
+            const slot = document.getElementById('card-grid').children[index];
+            if (!slot) return;
+
+            playAudio('audio-flip', 'flip');
+            slot.classList.add('is-flipped');
+            flippedIndices.push(index);
+
+            if (flippedIndices.length === 2) {
+                moves++;
+                inputLocked = true;
+                updateHUD();
+
+                const [idxA, idxB] = flippedIndices;
+                const cardA = deck[idxA];
+                const cardB = deck[idxB];
+
+                const isMatch = (cardA.type !== cardB.type && cardA.product === cardB.product);
+
+                if (isMatch) {
+                    resolveMatch(idxA, idxB);
+                } else {
+                    resolveMismatch(idxA, idxB);
+                }
+            }
+        }
+
+        function resolveMatch(idxA, idxB) {
+            const mySession = sessionId;
+            const cardA = deck[idxA];
+            const cardB = deck[idxB];
+            const exprCard = cardA.type === 'expression' ? cardA : cardB;
+
+            deck[idxA].matched = true;
+            deck[idxB].matched = true;
+            matchedPairs++;
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+            consecutiveMisses = 0;
+
+            const points = 100 * combo;
+            score += points;
+
+            if (matchedPairs >= MISSIONS[currentMission].pairs) {
+                stopTimer();
+            }
+
+            setFeedback(
+                `💥 CLASH MATCH! ${exprCard.a} × ${exprCard.b} = ${exprCard.product} (+${points} pts • Shields Recharged!)`,
+                'fb-match'
+            );
+
+            const grid = document.getElementById('card-grid');
+            const slotA = grid.children[idxA];
+            const slotB = grid.children[idxB];
+
+            const totalMs = getAudioDurationMs('audio-match', 2100);
+            const flyMs = Math.round(totalMs * 0.28);
+            const burstMs = Math.max(300, totalMs - flyMs);
+
+            playAudio('audio-match', 'match');
+            launchNormalCollision(slotA, slotB, cardA, cardB, flyMs, burstMs, mySession);
+
+            slotA.classList.add('is-matched');
+            slotB.classList.add('is-matched');
+
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                flippedIndices = [];
+                inputLocked = false;
+                updateHUD();
+
+                if (matchedPairs >= MISSIONS[currentMission].pairs) {
+                    winGame();
+                }
+            }, totalMs);
+        }
+
+        function launchNormalCollision(slotA, slotB, cardA, cardB, flyMs, burstMs, mySession) {
+            const fxLayer = document.getElementById('fx-layer');
+            const arenaRect = document.getElementById('arena').getBoundingClientRect();
+            const rectA = slotA.getBoundingClientRect();
+            const rectB = slotB.getBoundingClientRect();
+
+            const startAX = rectA.left - arenaRect.left;
+            const startAY = rectA.top - arenaRect.top;
+            const startBX = rectB.left - arenaRect.left;
+            const startBY = rectB.top - arenaRect.top;
+
+            const midX = (startAX + rectA.width / 2 + startBX + rectB.width / 2) / 2;
+            const midY = (startAY + rectA.height / 2 + startBY + rectB.height / 2) / 2;
+
+            const makeClone = (card, x, y, w, h) => {
+                const clone = document.createElement('div');
+                clone.className = `collision-clone card-front type-${card.type}`;
+                clone.style.transform = 'none';
+                clone.style.left = `${x}px`;
+                clone.style.top = `${y}px`;
+                clone.style.width = `${w}px`;
+                clone.style.height = `${h}px`;
+                clone.style.transition = `left ${flyMs}ms cubic-bezier(0.55, 0.05, 0.67, 0.19), top ${flyMs}ms cubic-bezier(0.55, 0.05, 0.67, 0.19), transform ${flyMs}ms ease-in, opacity 160ms ease`;
+                clone.innerHTML = buildFrontHTML(card);
+                fxLayer.appendChild(clone);
+                return clone;
+            };
+
+            const cloneA = makeClone(cardA, startAX, startAY, rectA.width, rectA.height);
+            const cloneB = makeClone(cardB, startBX, startBY, rectB.width, rectB.height);
+
+            void cloneA.offsetWidth;
+            cloneA.style.left = `${midX - rectA.width / 2}px`;
+            cloneA.style.top = `${midY - rectA.height / 2}px`;
+            cloneA.style.transform = 'scale(1.1) rotate(-12deg)';
+
+            cloneB.style.left = `${midX - rectB.width / 2}px`;
+            cloneB.style.top = `${midY - rectB.height / 2}px`;
+            cloneB.style.transform = 'scale(1.1) rotate(12deg)';
+
+            setTimeout(() => {
+                if (mySession !== sessionId) {
+                    cloneA.remove();
+                    cloneB.remove();
+                    return;
+                }
+                cloneA.style.opacity = '0';
+                cloneB.style.opacity = '0';
+                cloneA.style.transform = 'scale(1.35) rotate(-20deg)';
+                cloneB.style.transform = 'scale(1.35) rotate(20deg)';
+                setTimeout(() => { cloneA.remove(); cloneB.remove(); }, 180);
+
+                triggerImpactFX(
+                    midX,
+                    midY,
+                    burstMs,
+                    ['💥', '⚡', '⭐', '🔥'],
+                    combo >= 2 ? 14 : 10,
+                    combo >= 3 ? `${combo}x COMBO!` : ['POW!', 'BOOM!', 'SMASH!', 'KAPOW!', 'EXCELSIOR!'][Math.floor(Math.random() * 5)],
+                    combo >= 3 ? '#ffd700' : '#e62429',
+                    combo >= 3 ? '#090b16' : '#ffffff'
+                );
+            }, flyMs);
+        }
+
+        function triggerImpactFX(x, y, burstMs, emojis, count, shoutText, bgColor, textColor) {
+            const wrapper = document.getElementById('game-wrapper');
+            const fxLayer = document.getElementById('fx-layer');
+
+            wrapper.classList.remove('cabinet-hit');
+            void wrapper.offsetWidth;
+            wrapper.classList.add('cabinet-hit');
+
+            for (let i = 0; i < count; i++) {
+                const sp = document.createElement('span');
+                sp.className = 'fx-emoji';
+                sp.innerText = emojis[i % emojis.length];
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.32;
+                const dist = 80 + Math.random() * 110;
+                sp.style.left = `${x}px`;
+                sp.style.top = `${y}px`;
+                sp.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+                sp.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+                sp.style.setProperty('--rot', `${(Math.random() - 0.5) * 120}deg`);
+                sp.style.setProperty('--fx-dur', `${burstMs}ms`);
+                fxLayer.appendChild(sp);
+                setTimeout(() => sp.remove(), burstMs + 40);
+            }
+
+            const shout = document.createElement('div');
+            shout.className = 'fx-shout';
+            shout.innerText = shoutText;
+            shout.style.left = `${x}px`;
+            shout.style.top = `${y}px`;
+            shout.style.background = bgColor;
+            shout.style.color = textColor;
+            shout.style.setProperty('--fx-dur', `${burstMs}ms`);
+            fxLayer.appendChild(shout);
+            setTimeout(() => shout.remove(), burstMs + 40);
+        }
+
+        function resolveMismatch(idxA, idxB) {
+            const mySession = sessionId;
+            const tier = MISSIONS[currentMission];
+            const cardA = deck[idxA];
+            const cardB = deck[idxB];
+            combo = 0;
+            consecutiveMisses++;
+            updateHUD();
+
+            const grid = document.getElementById('card-grid');
+            const slotA = grid.children[idxA];
+            const slotB = grid.children[idxB];
+
+            const leftShields = Math.max(0, tier.maxMisses - consecutiveMisses);
+            if (cardA.type === cardB.type) {
+                setFeedback(`❌ Flip 1 red FACT and 1 blue PRODUCT! (${leftShields} shield${leftShields === 1 ? '' : 's'} left)`, 'fb-miss');
+            } else {
+                setFeedback(`❌ Not a match! (${leftShields} shield${leftShields === 1 ? '' : 's'} left before Villain Takeover)`, 'fb-miss');
+            }
+
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                playAudio('audio-miss', 'miss');
+                slotA.classList.add('is-wrong');
+                slotB.classList.add('is-wrong');
+            }, 220);
+
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                try {
+                    if (slotA) slotA.classList.remove('is-flipped', 'is-wrong');
+                    if (slotB) slotB.classList.remove('is-flipped', 'is-wrong');
+                    flippedIndices = [];
+
+                    if (consecutiveMisses >= tier.maxMisses) {
+                        loseGame();
+                    } else {
+                        inputLocked = false;
+                        updateHUD();
+                    }
+                } catch (err) {
+                    flippedIndices = [];
+                    if (consecutiveMisses >= tier.maxMisses) {
+                        loseGame();
+                    } else {
+                        inputLocked = false;
+                        updateHUD();
+                    }
+                }
+            }, 860);
+        }
+
+        /* ============================================================
+           10. AVENGERS ASSIST (EXTENDED REVEAL + AUDIO DELAYED TO CLASH)
+           ============================================================ */
+        function useAssist() {
+            if (inputLocked || isPreviewing || assistsLeft <= 0) return;
+            const tier = MISSIONS[currentMission];
+            if (matchedPairs >= tier.pairs) return;
+
+            let idxA = -1;
+            let idxB = -1;
+
+            if (flippedIndices.length === 1) {
+                idxA = flippedIndices[0];
+                const openCard = deck[idxA];
+                idxB = deck.findIndex((c, i) =>
+                    !c.matched && i !== idxA && c.type !== openCard.type && c.product === openCard.product
+                );
+            } else if (flippedIndices.length === 0) {
+                const unmatchedExpr = [];
+                deck.forEach((c, i) => {
+                    if (!c.matched && c.type === 'expression') unmatchedExpr.push(i);
+                });
+                if (unmatchedExpr.length > 0) {
+                    idxA = unmatchedExpr[Math.floor(Math.random() * unmatchedExpr.length)];
+                    const exprCard = deck[idxA];
+                    idxB = deck.findIndex(c => !c.matched && c.type === 'product' && c.product === exprCard.product);
+                }
+            }
+
+            if (idxA === -1 || idxB === -1) return;
+
+            const mySession = sessionId;
+            assistsLeft--;
+            inputLocked = true;
+            moves++;
+
+            const cardA = deck[idxA];
+            const cardB = deck[idxB];
+            const exprCard = cardA.type === 'expression' ? cardA : cardB;
+
+            deck[idxA].matched = true;
+            deck[idxB].matched = true;
+            matchedPairs++;
+            consecutiveMisses = 0;
+            score += 50;
+
+            if (matchedPairs >= tier.pairs) {
+                stopTimer();
+            }
+
+            updateHUD();
+
+            const grid = document.getElementById('card-grid');
+            const slotA = grid.children[idxA];
+            const slotB = grid.children[idxB];
+            const fxLayer = document.getElementById('fx-layer');
+
+            // Extended readable reveal -> smooth flight -> audio & explosion right on impact
+            const revealMs = 2000;
+            const flyMs = 700;
+            const clashAudioMs = Math.max(1300, getAudioDurationMs('audio-assist', 2600));
+            const totalSequenceMs = revealMs + flyMs + clashAudioMs;
+
+            setFeedback(
+                `🦸 AVENGERS ASSIST! Look closely: ${exprCard.a} × ${exprCard.b} = ${exprCard.product} (+50 pts)!`,
+                'fb-assist'
+            );
+
+            // Phase 1: Flip both cards face-up with a soft flip sound (assist audio waits until clash)
+            playAudio('audio-flip', 'flip');
+            slotA.classList.add('is-flipped', 'is-assist-revealed');
+            slotB.classList.add('is-flipped', 'is-assist-revealed');
+
+            // Top equation banner positioned cleanly above cards
+            const topBanner = document.createElement('div');
+            topBanner.className = 'fx-assist-banner';
+            topBanner.innerText = `⚡ AVENGERS ASSIST: ${exprCard.a} × ${exprCard.b} = ${exprCard.product} ⚡`;
+            topBanner.style.setProperty('--reveal-dur', `${revealMs}ms`);
+            fxLayer.appendChild(topBanner);
+            setTimeout(() => topBanner.remove(), revealMs + 40);
+
+            // Phase 2: Fly both cards toward the center of the arena
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+
+                const arenaRect = document.getElementById('arena').getBoundingClientRect();
+                const rectA = slotA.getBoundingClientRect();
+                const rectB = slotB.getBoundingClientRect();
+
+                const centerX = arenaRect.width / 2;
+                const centerY = arenaRect.height / 2;
+
+                const makeAssistClone = (card, rect) => {
+                    const clone = document.createElement('div');
+                    clone.className = `collision-clone assist-glow card-front type-${card.type}`;
+                    clone.style.transform = 'none';
+                    clone.style.left = `${rect.left - arenaRect.left}px`;
+                    clone.style.top = `${rect.top - arenaRect.top}px`;
+                    clone.style.width = `${rect.width}px`;
+                    clone.style.height = `${rect.height}px`;
+                    clone.style.transition = `left ${flyMs}ms cubic-bezier(0.55, 0.05, 0.67, 0.19), top ${flyMs}ms cubic-bezier(0.55, 0.05, 0.67, 0.19), transform ${flyMs}ms ease-in, opacity 160ms ease`;
+                    clone.innerHTML = buildFrontHTML(card);
+                    fxLayer.appendChild(clone);
+                    return clone;
+                };
+
+                const cloneA = makeAssistClone(cardA, rectA);
+                const cloneB = makeAssistClone(cardB, rectB);
+
+                slotA.classList.remove('is-assist-revealed');
+                slotB.classList.remove('is-assist-revealed');
+                slotA.classList.add('is-matched');
+                slotB.classList.add('is-matched');
+
+                void cloneA.offsetWidth;
+                cloneA.style.left = `${centerX - rectA.width / 2}px`;
+                cloneA.style.top = `${centerY - rectA.height / 2}px`;
+                cloneA.style.transform = 'scale(1.16) rotate(-14deg)';
+
+                cloneB.style.left = `${centerX - rectB.width / 2}px`;
+                cloneB.style.top = `${centerY - rectB.height / 2}px`;
+                cloneB.style.transform = 'scale(1.16) rotate(14deg)';
+
+                // Phase 3: Exact moment of collision -> play avengers_assemble.mp3 + burst FX!
+                setTimeout(() => {
+                    if (mySession !== sessionId) {
+                        cloneA.remove();
+                        cloneB.remove();
+                        return;
+                    }
+                    playAudio('audio-assist', 'assist');
+
+                    cloneA.style.opacity = '0';
+                    cloneB.style.opacity = '0';
+                    cloneA.style.transform = 'scale(1.45) rotate(-22deg)';
+                    cloneB.style.transform = 'scale(1.45) rotate(22deg)';
+                    setTimeout(() => { cloneA.remove(); cloneB.remove(); }, 180);
+
+                    triggerImpactFX(
+                        centerX,
+                        centerY,
+                        clashAudioMs,
+                        ['🛡️', '⚡', '🔨', '💥', '⭐'],
+                        18,
+                        'AVENGERS ASSEMBLE!',
+                        'linear-gradient(90deg, #e62429, #ffd700)',
+                        '#ffffff'
+                    );
+                }, flyMs);
+            }, revealMs);
+
+            // Unlock board (or trigger win screen) once the clash & audio complete
+            setTimeout(() => {
+                if (mySession !== sessionId) return;
+                flippedIndices = [];
+                inputLocked = false;
+                updateHUD();
+
+                if (matchedPairs >= tier.pairs) {
+                    winGame();
+                }
+            }, totalSequenceMs);
+        }
+
+        /* ============================================================
+           11. VICTORY (COLLECTOR'S COMIC EDITION) & VILLAIN TAKEOVER
+           ============================================================ */
+        function renderComicStarsSVG(earnedCount) {
+            const row = document.getElementById('stars-earned');
+            if (!row) return;
+            let html = '';
+            for (let i = 1; i <= 3; i++) {
+                const isEarned = i <= earnedCount;
+                const fill = isEarned ? '#ffd700' : 'rgba(255, 255, 255, 0.14)';
+                const stroke = isEarned ? '#090b16' : 'rgba(255, 255, 255, 0.35)';
+                html += `
+                    <svg class="comic-star-svg ${isEarned ? 'earned' : ''}" viewBox="0 0 64 64" aria-hidden="true">
+                        <polygon
+                            points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22"
+                            fill="${fill}"
+                            stroke="${stroke}"
+                            stroke-width="4.5"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                `;
+            }
+            row.innerHTML = html;
+        }
+
+        function renderVictoryComicSlab(stars) {
+            const gradeScoreEl = document.getElementById('win-grade-score');
+            const gradeLabelEl = document.getElementById('win-grade-label');
+            const issueTagEl = document.getElementById('win-issue-tag');
+
+            const gradeMap = {
+                3: { score: '10.0', label: 'GEM MINT',   cls: 'grade-mint' },
+                2: { score: '8.5',  label: 'VERY FINE',  cls: 'grade-fine' },
+                1: { score: '7.0',  label: 'FINE ISSUE', cls: 'grade-good' }
+            };
+            const grade = gradeMap[stars] || gradeMap[1];
+
+            gradeScoreEl.innerText = grade.score;
+            gradeScoreEl.className = `slab-grade-score ${grade.cls}`;
+            gradeLabelEl.innerText = grade.label;
+            issueTagEl.innerText = `${activeCover.label.toUpperCase()} ${activeCover.issue}`;
+
+            // Populate fallback comic cover layer
+            const fallbackBox = document.getElementById('win-cover-fallback');
+            fallbackBox.style.setProperty('--c-primary', activeCover.primary);
+            fallbackBox.style.setProperty('--c-secondary', activeCover.secondary);
+            fallbackBox.style.setProperty('--c-accent', activeCover.accent);
+            document.getElementById('win-fallback-issue').innerText = activeCover.issue;
+            document.getElementById('win-fallback-emblem').innerText = activeCover.emblem;
+            document.getElementById('win-fallback-label').innerText = activeCover.label.toUpperCase();
+
+            // Build image candidate list (supports future Option #1 Hero Portraits automatically)
+            const heroCfg = HERO_VICTORY_CONFIG.heroes[activeCover.id];
+            const imgCandidates = [];
+            if (HERO_VICTORY_CONFIG.useHeroPortraitInsteadOfCover && heroCfg && Array.isArray(heroCfg.portraitCandidates)) {
+                imgCandidates.push(...heroCfg.portraitCandidates);
+            }
+            imgCandidates.push(activeCover.img, activeCover.fallbackImg);
+
+            const imgEl = document.getElementById('win-cover-img');
+            imgEl.onerror = null;
+            imgEl.style.display = 'block';
+            imgEl.alt = `${activeCover.label} Collector Cover`;
+
+            let idx = 0;
+            const tryNext = () => {
+                if (idx < imgCandidates.length) {
+                    imgEl.src = imgCandidates[idx++];
+                } else {
+                    imgEl.onerror = null;
+                    imgEl.style.display = 'none';
+                }
+            };
+            imgEl.onerror = tryNext;
+            tryNext();
+
+            // Replay diagonal ink stamp slam animation
+            const stampEl = document.getElementById('win-ink-stamp');
+            stampEl.classList.remove('stamped');
+            // Hero Comic Speech Bubble pointing from the Collector's Comic Cover
+            const bubbleEl = document.getElementById('hero-win-bubble');
+            if (HERO_VICTORY_CONFIG.enableHeroQuote && heroCfg) {
+                document.getElementById('hero-win-speaker').innerText = `${heroCfg.name}:`;
+                document.getElementById('hero-win-quote-text').innerText = heroCfg.quote;
+                bubbleEl.style.display = 'block';
+                bubbleEl.classList.remove('popped');
+                void bubbleEl.offsetWidth;
+                bubbleEl.classList.add('popped');
+            } else {
+                bubbleEl.style.display = 'none';
+            }
+        }
+
+        function winGame() {
+            stopTimer();
+            // Keep marvel_theme.mp3 looping smoothly through victory!
+            ensureThemePlaying();
+
+            const heroCfg = HERO_VICTORY_CONFIG.heroes[activeCover.id];
+            const heroVoices = (heroCfg && Array.isArray(heroCfg.audioCandidates)) ? heroCfg.audioCandidates : [];
+
+            if (heroVoices.length > 0) {
+                playHeroVictoryVoice(heroVoices, () => {
+                    duckThemeMusic(1400);
+                    playAudio('audio-victory', 'stamp');
+                });
+            } else {
+                // Subtle volume duck while the comic ink stamp / optional victory chime plays
+                duckThemeMusic(1400);
+                playAudio('audio-victory', 'stamp');
+            }
+
+            const tier = MISSIONS[currentMission];
+            const prevBest = parseInt(localStorage.getItem(tier.bestKey), 10);
+            let isNewRecord = false;
+            let bestTime = elapsedSeconds;
+
+            if (isNaN(prevBest) || elapsedSeconds < prevBest) {
+                localStorage.setItem(tier.bestKey, elapsedSeconds);
+                isNewRecord = true;
+                bestTime = elapsedSeconds;
+            } else {
+                bestTime = prevBest;
+            }
+
+            const prevHigh = parseInt(localStorage.getItem(HIGH_SCORE_KEY), 10) || 0;
+            if (score > prevHigh) {
+                localStorage.setItem(HIGH_SCORE_KEY, score);
+            }
+
+            const pairs = tier.pairs;
+            let stars = 1;
+            if (moves <= Math.ceil(pairs * 1.5)) stars = 3;
+            else if (moves <= Math.ceil(pairs * 2.1)) stars = 2;
+
+            document.getElementById('win-mission-label').innerText =
+                `${tier.label} • ALL ${pairs} PAIRS MATCHED • ${activeCover.label.toUpperCase()} ${activeCover.issue}`;
+            renderComicStarsSVG(stars);
+            renderVictoryComicSlab(stars);
+
+            document.getElementById('win-score').innerText = score.toLocaleString('en-US');
+            document.getElementById('win-time').innerText = formatTime(elapsedSeconds);
+            document.getElementById('win-best').innerText = `BEST: ${formatTime(bestTime)}`;
+            document.getElementById('win-combo').innerText = `${maxCombo}x`;
+            document.getElementById('win-extra-meta').innerText = `MOVES: ${moves} • COLLECTOR'S ISSUE UNLOCKED`;
+            document.getElementById('record-badge').style.display = isNewRecord ? 'inline-block' : 'none';
+
+            const nextBtn = document.getElementById('btn-next-mission');
+            if (currentMission === 'recruit') nextBtn.innerText = 'NEXT: AVENGER ▶';
+            else if (currentMission === 'avenger') nextBtn.innerText = 'NEXT: MASTER ▶';
+            else nextBtn.innerText = 'NEW MASTER MISSION ▶';
+
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'flex';
+            triggerHeroCelebration();
+        }
+
+        function loseGame() {
+            stopTimer();
+            stopPreviewCountdown();
+            stopAudio('audio-theme');
+            stopAllSFX();
+            clearFXLayer();
+            isPreviewing = false;
+            inputLocked = false;
+
+            // Show the Villain Takeover overlay immediately so the board can never freeze
+            const gameScreen = document.getElementById('game-screen');
+            const loseScreen = document.getElementById('lose-screen');
+            const wrapper = document.getElementById('game-wrapper');
+            if (gameScreen) gameScreen.style.display = 'none';
+            if (wrapper) wrapper.classList.add('defeat-filter');
+            if (loseScreen) loseScreen.style.display = 'flex';
+
+            const tier = MISSIONS[currentMission] || MISSIONS.avenger;
+
+            let vIdx = Math.floor(Math.random() * VILLAINS.length);
+            if (VILLAINS.length > 1 && vIdx === lastVillainIndex) {
+                vIdx = (vIdx + 1) % VILLAINS.length;
+            }
+            lastVillainIndex = vIdx;
+            const villain = VILLAINS[vIdx];
+
+            try {
+                const imgEl = document.getElementById('villain-img');
+                const fallbackEl = document.getElementById('villain-fallback-icon');
+                if (fallbackEl) {
+                    fallbackEl.style.display = 'none';
+                    fallbackEl.innerText = villain.emoji || '😈';
+                }
+                if (imgEl) {
+                    imgEl.onerror = null;
+                    imgEl.style.display = 'block';
+                    imgEl.alt = villain.name;
+                    imgEl.style.setProperty('--v-fit', villain.fit || 'cover');
+                    imgEl.style.setProperty('--v-scale', String(villain.scale || 1));
+                    imgEl.style.setProperty('--v-pos-x', villain.posX || '50%');
+                    imgEl.style.setProperty('--v-pos-y', villain.posY || '50%');
+
+                    // Cycle through every filename candidate before falling back to emoji
+                    let imgIdx = 0;
+                    const tryNextImg = () => {
+                        if (Array.isArray(villain.imgCandidates) && imgIdx < villain.imgCandidates.length) {
+                            imgEl.src = villain.imgCandidates[imgIdx++];
+                        } else {
+                            imgEl.onerror = null;
+                            imgEl.style.display = 'none';
+                            if (fallbackEl) fallbackEl.style.display = 'block';
+                        }
+                    };
+                    imgEl.onerror = tryNextImg;
+                    tryNextImg();
+                }
+
+                const nameEl = document.getElementById('villain-name');
+                const quoteEl = document.getElementById('villain-quote');
+                const statsEl = document.getElementById('lose-stats');
+                const tipEl = document.getElementById('lose-sub-tip');
+
+                if (nameEl) nameEl.innerText = villain.name;
+                if (quoteEl) quoteEl.innerText = villain.quote;
+                if (statsEl) {
+                    statsEl.innerText =
+                        `PAIRS CLEARED: ${matchedPairs}/${tier.pairs}  •  SCORE: ${score.toLocaleString('en-US')}`;
+                }
+                if (tipEl) {
+                    tipEl.innerText =
+                        `${tier.maxMisses} misses in a row drained your shields! Recharge and strike back!`;
+                }
+            } catch (e) {}
+
+            try {
+                playVillainVoice(villain.audioCandidates);
+            } catch (e) {
+                playSynth('defeat');
+            }
+        }
+
+        function triggerHeroCelebration() {
+            clearParticles();
+            const colors = ['#e62429', '#ffd700', '#1a73e8', '#ffffff', '#00e676'];
+            for (let i = 0; i < 68; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'comic-confetti';
+                piece.style.backgroundColor = colors[i % colors.length];
+
+                const isRibbon = Math.random() > 0.35;
+                piece.style.width = isRibbon ? `${7 + Math.random() * 6}px` : `${10 + Math.random() * 6}px`;
+                piece.style.height = isRibbon ? `${18 + Math.random() * 14}px` : `${10 + Math.random() * 6}px`;
+                piece.style.borderRadius = isRibbon ? '2px' : (Math.random() > 0.5 ? '50%' : '2px');
+                piece.style.left = (Math.random() * 98) + 'vw';
+                piece.style.setProperty('--sway', `${(Math.random() > 0.5 ? 1 : -1) * (24 + Math.random() * 42)}px`);
+
+                const duration = Math.random() * 2.5 + 2.2;
+                const delay = Math.random() * 2.0;
+                piece.style.animationDuration = duration + 's';
+                piece.style.animationDelay = delay + 's';
+
+                document.body.appendChild(piece);
+                const tid = setTimeout(() => piece.remove(), (duration + delay) * 1000);
+                particleTimeouts.push(tid);
+            }
+        }
+    </script>
+</body>
+</html>
